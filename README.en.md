@@ -1,6 +1,6 @@
 # LuckyStack
 
-[По-русски](README.md)
+[Русский](README.md)
 
 An installer for a hosting server on ISPConfig. It sets up nginx, PHP, MariaDB, mail,
 DNS, FTP, certificates and the panel itself, and then it stays on the server and helps
