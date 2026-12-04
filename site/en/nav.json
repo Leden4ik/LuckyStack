@@ -1,0 +1,10 @@
+{
+	"top": ["quickstart", "luckyctl", "panel", "faq"],
+	"groups": [
+		{ "title": "Getting started", "pages": ["index", "quickstart", "requirements"] },
+		{ "title": "Installation", "pages": ["wizard", "stages", "unattended", "apache"] },
+		{ "title": "Running the server", "pages": ["luckyctl", "panel", "updates", "rollback"] },
+		{ "title": "Security and data", "pages": ["security", "backup", "notify"] },
+		{ "title": "Reference", "pages": ["config", "files", "trouble", "faq"] }
+	]
+}

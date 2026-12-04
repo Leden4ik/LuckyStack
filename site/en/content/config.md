@@ -1,0 +1,67 @@
+# setup.conf settings
+
+All the wizard answers are kept in `/etc/luckystack/setup.conf`. It can be edited by hand, changes are picked up on the next update. Below are the main keys, the full list with explanations is in [DOCUMENTATION.md](https://github.com/Leden4ik/LuckyStack/blob/main/DOCUMENTATION.md).
+
+## Server {#server}
+
+| Key | Values | What it sets |
+|---|---|---|
+| SERVER_FQDN | name | Full server name |
+| TIMEZONE | Europe/Moscow | Time zone for the whole server |
+| UI_LANG | ru, en | Language of the console and notifications |
+| SERVER_HAS_IPV6 | y, n | Detected automatically, set only to turn IPv6 off |
+| TUNE_SWAP | y, n | Create a swap file on a server with little memory |
+
+## Web and PHP {#web}
+
+| Key | Values | What it sets |
+|---|---|---|
+| WEBSERVER | nginx, apache | Web server |
+| APACHE_SOURCE | distro, sury | Apache from the distribution or from Sury |
+| APACHE_WAF | detect, block, off | ModSecurity WAF: detection, blocking or off |
+| NGINX_CHANNEL | stable, mainline | Which nginx branch to build |
+| NGINX_AUTO_VERSION | y, n | Take the latest version of the branch or the pinned one |
+| OPENSSL_BRANCH | 3.5, 4.1, 4.0 | OpenSSL branch for nginx, 3.5 LTS by default |
+| NGX_BROTLI, NGX_ZSTD | y, n | Brotli and zstd compression |
+| NGX_QUIC_RETRY | y, n | Client address validation for HTTP/3, protects against address spoofing |
+| NGX_TIGHT_TIMEOUTS | y, n | Short client timeouts |
+| HTTP_IP_POLICY | landing, redirect, deny | What to serve on port 80 for the IP or a foreign name: a start page, a redirect to the server name, or nothing |
+| PHP_DEFAULT | 8.3 | Default PHP version for new sites and service pages |
+| PHP_CLI_DEFAULT | same as PHP_DEFAULT | What runs as the php command in the console and cron |
+| NODEJS_VERSION | 24, 26, 22 | Node.js version, if Node.js is selected |
+
+## Databases and mail {#db-mail}
+
+| Key | Values | What it sets |
+|---|---|---|
+| MARIADB_SOURCE | official, debian | MariaDB from its own repository or from Debian |
+| MARIADB_AUTO_VERSION | y, n | Latest LTS or the pinned version |
+| INSTALL_CLAMAV | y, n | Antivirus for mail, takes about 1.5 GB of memory |
+| RC_SOURCE | upstream, debian | Where to install Roundcube from |
+| RC_BRANCH | 1.7, 1.6 | Roundcube branch, 1.7 by default. Branch 1.6 gets no fixes. After a change run `luckyctl update security` |
+
+## Access and security {#access}
+
+| Key | Values | What it sets |
+|---|---|---|
+| FIREWALL | crowdsec, ufw, none | What protects the server |
+| CROWDSEC_WITH_UFW | y, n | ufw with closed ports together with CrowdSec |
+| SSH_PORT | number | SSH port |
+| SSH_ALLOW_IPS | space-separated IPs | Which addresses are allowed in over SSH, empty means all |
+| SSH_HARDEN | y, n | Key-only login |
+| ISPCONFIG_ADMIN_IPS | space-separated IPs | Which addresses can open the panel |
+| ISPCONFIG_PANEL_PORT | number | Panel port |
+| PANEL_FQDN_ONLY | y, n | Panel only by name, not by IP |
+| FTP_TLS_REQUIRED | y, n | FTP only with encryption |
+| SEC_SERVICE_HARDEN | y, n | systemd restrictions for nginx and MariaDB |
+| SEC_AUTO_UPDATES_3RD | y, n | Automatic security updates, also from third-party repositories |
+
+## Backup and notifications {#backup}
+
+| Key | Values | What it sets |
+|---|---|---|
+| BACKUP_* | see [Backups](backup.md#settings) | Directory, time, retention, what to include, a copy on another server |
+| NOTIFY_EMAIL | comma-separated addresses | Where to send emails |
+| NOTIFY_TG_TOKEN | token | Telegram bot token |
+| NOTIFY_TG_CHATS | space-separated ids | Chats to send to and to accept commands from |
+| NOTIFY_QUIET | 23:00-08:00 | Quiet hours |

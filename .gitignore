@@ -5,3 +5,6 @@ setup.log
 setup.conf.tmp
 setup.state.tmp
 *.log
+
+# собранный сайт с документацией
+site/dist/

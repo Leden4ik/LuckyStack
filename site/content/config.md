@@ -1,0 +1,67 @@
+# Настройки setup.conf
+
+Все ответы мастера хранятся в файле `/etc/luckystack/setup.conf`. Его можно править руками, изменения подхватываются при следующем обновлении. Ниже основные ключи, полный список с пояснениями в [DOCUMENTATION.md](https://github.com/Leden4ik/LuckyStack/blob/main/DOCUMENTATION.md).
+
+## Сервер {#server}
+
+| Ключ | Значения | Что задаёт |
+|---|---|---|
+| SERVER_FQDN | имя | Полное имя сервера |
+| TIMEZONE | Europe/Moscow | Часовой пояс для всего сервера |
+| UI_LANG | ru, en | Язык консоли и уведомлений |
+| SERVER_HAS_IPV6 | y, n | Определяется сам, задаётся только чтобы отключить IPv6 |
+| TUNE_SWAP | y, n | Создать swap-файл на сервере с малой памятью |
+
+## Веб и PHP {#web}
+
+| Ключ | Значения | Что задаёт |
+|---|---|---|
+| WEBSERVER | nginx, apache | Веб-сервер |
+| APACHE_SOURCE | distro, sury | Apache из дистрибутива или от Sury |
+| APACHE_WAF | detect, block, off | WAF ModSecurity: наблюдение, блокировка или выключен |
+| NGINX_CHANNEL | stable, mainline | Какую ветку nginx собирать |
+| NGINX_AUTO_VERSION | y, n | Брать последнюю версию ветки или закреплённую |
+| OPENSSL_BRANCH | 3.5, 4.1, 4.0 | Ветка OpenSSL для nginx, по умолчанию 3.5 LTS |
+| NGX_BROTLI, NGX_ZSTD | y, n | Сжатие Brotli и zstd |
+| NGX_QUIC_RETRY | y, n | Проверка адреса клиента для HTTP/3, защита от подмены адреса |
+| NGX_TIGHT_TIMEOUTS | y, n | Короткие таймауты клиентов |
+| HTTP_IP_POLICY | landing, redirect, deny | Что отдавать на порт 80 по IP или чужому имени: стартовую страницу, переадресацию на имя сервера или ничего |
+| PHP_DEFAULT | 8.3 | Версия PHP по умолчанию для новых сайтов и служебных страниц |
+| PHP_CLI_DEFAULT | как PHP_DEFAULT | Что запускается командой php в консоли и cron |
+| NODEJS_VERSION | 24, 26, 22 | Версия Node.js, если он выбран |
+
+## Базы и почта {#db-mail}
+
+| Ключ | Значения | Что задаёт |
+|---|---|---|
+| MARIADB_SOURCE | official, debian | MariaDB из её репозитория или из Debian |
+| MARIADB_AUTO_VERSION | y, n | Последняя LTS или закреплённая версия |
+| INSTALL_CLAMAV | y, n | Антивирус для почты, занимает около 1,5 ГБ памяти |
+| RC_SOURCE | upstream, debian | Откуда ставить Roundcube |
+| RC_BRANCH | 1.7, 1.6 | Ветка Roundcube, по умолчанию 1.7. Ветка 1.6 не получает исправлений. После смены нужен `luckyctl update security` |
+
+## Доступ и защита {#access}
+
+| Ключ | Значения | Что задаёт |
+|---|---|---|
+| FIREWALL | crowdsec, ufw, none | Чем защищаться |
+| CROWDSEC_WITH_UFW | y, n | ufw с закрытыми портами вместе с CrowdSec |
+| SSH_PORT | число | Порт SSH |
+| SSH_ALLOW_IPS | IP через пробел | С каких адресов пускать по SSH, пусто значит со всех |
+| SSH_HARDEN | y, n | Вход только по ключу |
+| ISPCONFIG_ADMIN_IPS | IP через пробел | С каких адресов открывается панель |
+| ISPCONFIG_PANEL_PORT | число | Порт панели |
+| PANEL_FQDN_ONLY | y, n | Панель только по имени, не по IP |
+| FTP_TLS_REQUIRED | y, n | FTP только с шифрованием |
+| SEC_SERVICE_HARDEN | y, n | Ограничения systemd для nginx и MariaDB |
+| SEC_AUTO_UPDATES_3RD | y, n | Автообновления безопасности и из сторонних репозиториев |
+
+## Бэкап и уведомления {#backup}
+
+| Ключ | Значения | Что задаёт |
+|---|---|---|
+| BACKUP_* | см. [Бэкапы](backup.md#settings) | Каталог, время, срок хранения, что включать, копия на другой сервер |
+| NOTIFY_EMAIL | адреса через запятую | Куда слать письма |
+| NOTIFY_TG_TOKEN | токен | Токен бота Telegram |
+| NOTIFY_TG_CHATS | id через пробел | Чаты, куда слать и от кого принимать команды |
+| NOTIFY_QUIET | 23:00-08:00 | Тихие часы |

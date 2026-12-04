@@ -4,3 +4,5 @@
 *.ico binary
 *.gz binary
 *.gpg binary
+# сайт с документацией в выпуск не входит
+site export-ignore
