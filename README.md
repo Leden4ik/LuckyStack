@@ -1,167 +1,169 @@
 # LuckyStack
 
-[English](README.en.md)
+[Русский](README.ru.md)
 
-Установщик сервера хостинга на ISPConfig. Ставит nginx, PHP, MariaDB, почту, DNS,
-FTP, сертификаты и саму панель, а потом остаётся на сервере и помогает его
-обслуживать: обновлять, бэкапить, следить за безопасностью.
+An installer for a hosting server on ISPConfig. It sets up nginx, PHP, MariaDB, mail,
+DNS, FTP, certificates and the panel itself, and then it stays on the server and helps
+you look after it: updates, backups, security.
 
-Начиналось всё с гайда HowtoForge «The Perfect Server», по которому я руками
-собирал серверы. Руками долго, и каждый раз что-то забываешь, поэтому гайд
-превратился в пошаговый мастер. Потом к нему обросли дополнения, без которых мне
-уже неудобно жить: панель обслуживания прямо в ISPConfig, уведомления в Telegram,
-CrowdSec, бэкапы с восстановлением из панели и так далее.
+It started with the HowtoForge guide "The Perfect Server", which I used to follow by
+hand to build servers. Doing it by hand takes long and every time you forget something,
+so the guide turned into a step-by-step wizard. Then it grew the extras I no longer want
+to live without: a maintenance panel right inside ISPConfig, Telegram notifications,
+CrowdSec, backups with restore from the panel and so on.
 
-Документация с примерами: https://luckystack.luckyman.name
+Documentation with examples: https://luckystack.luckyman.name/en/docs/
 
-Консоль говорит по-русски и по-английски: язык спрашивается при первом запуске
-мастера, а любую команду можно запустить с `--lang en`. Уведомления тоже можно
-получать на английском (Дополнения → Уведомления → Язык уведомлений).
+The console speaks Russian and English. The wizard asks for the language on the first
+run, and you can switch any command with `--lang en`, for example `luckyctl --lang en check`.
+The ISPConfig panels follow the language of the ISPConfig user, and notifications can be
+in English too (Add-ons → Notifications → Notification language).
 
-## Что ставится
+## What gets installed
 
-- nginx, собранный из исходников: HTTP/3, Brotli и zstd, свежий OpenSSL. Профиль
-  сборки выбирается в мастере, можно отметить модули вручную.
-- PHP нескольких версий сразу (7.4–8.6 из репозитория Sury), FPM и OPcache.
-- MariaDB из официального репозитория или из пакетов системы, Redis по желанию.
-- Почта: Postfix, Dovecot, Rspamd, ClamAV, Roundcube.
-- DNS на BIND, FTP на PureFTPd с квотами.
-- Сертификаты Let's Encrypt, в том числе настоящий сертификат для имени самого
-  сервера (панель и почта).
-- Защита: CrowdSec или UFW, fail2ban, проверка на вредоносные файлы.
-- Monit, Node.js, phpMyAdmin, PostgreSQL с pgAdmin по желанию.
-- ISPConfig, по умолчанию свежая сборка ветки разработки, можно выбрать stable.
+- nginx built from source: HTTP/3, Brotli and zstd, a fresh OpenSSL. You pick the build
+  profile in the wizard or tick the modules by hand.
+- Several PHP versions at once (7.4 to 8.6 from the Sury repository), FPM and OPcache.
+- MariaDB from its official repository or from the system packages, Redis if you want it.
+- Mail: Postfix, Dovecot, Rspamd, ClamAV, Roundcube.
+- DNS on BIND, FTP on PureFTPd with quotas.
+- Let's Encrypt certificates, including a real certificate for the server name itself
+  (panel and mail).
+- Protection: CrowdSec or UFW, fail2ban, a malware scan.
+- Monit, Node.js, phpMyAdmin, PostgreSQL with pgAdmin if you want them.
+- ISPConfig, a fresh build of the development branch by default, stable if you prefer.
 
-Всё, кроме основы, включается галочками в мастере.
+Everything except the base is a checkbox in the wizard.
 
-Веб-сервер на выбор: nginx, который я собираю из исходников, или Apache из пакетов, если
-сайтам нужен .htaccess. Для Apache сделано то же усиление, что для nginx, плюс WAF на
-ModSecurity с правилами OWASP CRS. По умолчанию WAF только наблюдает и пишет в журнал.
+The web server is your choice: nginx, which I build from source, or Apache from packages
+if your sites need .htaccess. Apache gets the same hardening as nginx, plus a WAF on
+ModSecurity with the OWASP CRS rules. By default the WAF only watches and logs.
 
-## Что сверху
+## What comes on top
 
-- Панель обслуживания в ISPConfig: обновления по пунктам, бэкап перед обновлением
-  ядра, откат nginx и Roundcube, проверка здоровья сервера, кнопки для исправления
-  найденных проблем.
-- Уведомления на почту и в Telegram. Из бота можно разрешить IP (`/allow`)
-  и посмотреть, где он забанен (`/check`).
-- Панели CrowdSec и fail2ban: кто забанен, снять бан, список доверенных IP.
-- Бэкапы по таймеру и восстановление из панели.
-- Заморозка vhost: правки в конфиге сайта не пропадают, когда ISPConfig его
-  перегенерирует.
-- Автотюнинг MariaDB, PHP и Postfix под память сервера.
+- A maintenance panel in ISPConfig: updates item by item, a backup before a core update,
+  rollback of nginx and Roundcube, a server health check, buttons that fix the problems
+  it finds.
+- Notifications by email and Telegram. From the bot you can allow an IP (`/allow`) and see
+  where it is banned (`/check`).
+- CrowdSec and fail2ban panels: who is banned, lift a ban, a list of trusted IPs.
+- Backups on a timer and restore from the panel.
+- Vhost freeze: your edits in a site config survive when ISPConfig regenerates it.
+- Auto-tuning of MariaDB, PHP and Postfix for the server's memory.
 
-## Требования
+## Requirements
 
-- Чистый Debian 12 или 13, Ubuntu 22.04 или новее.
+- A clean Debian 12 or 13, Ubuntu 22.04 or newer.
 - root.
-- От 2 ГБ памяти (nginx собирается на месте) и пара гигабайт на диске.
-- Имя сервера вида `server1.example.com`, лучше сразу с A-записью.
+- At least 2 GB of RAM (nginx is compiled on the server) and a couple of gigabytes of disk.
+- A server name like `server1.example.com` with an A record pointing to the server.
 
-Ставить на сервер, где уже что-то крутится, не стоит. Установщик это заметит
-и предложит безопасные варианты, но рассчитан он на чистую систему.
+The installer is made for a clean system. If something already runs on the server,
+it will notice and offer safe options.
 
-## Как поставить
+## How to install
 
-Проще всего одной командой:
+The easiest way is one command:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Leden4ik/LuckyStack/main/get.sh | sudo bash
 ```
 
-Она скачивает последний выпуск, проверяет его подпись и контрольную сумму и
-запускает установщик. Если подпись не сходится, ничего не ставится.
+It downloads the latest release, checks its signature and checksum and starts the
+installer. If the signature doesn't match, nothing gets installed.
 
-Или вручную:
+Or by hand:
 
 ```bash
 curl -L https://github.com/Leden4ik/LuckyStack/archive/refs/heads/main.tar.gz | tar xz
 cd LuckyStack-main
-sudo bash server-setup.sh
+sudo bash server-setup.sh --lang en
 ```
 
-Откроется меню, дальше мастер спросит всё по порядку. Сначала установщик
-копирует себя в `/opt/luckystack` и дальше работает уже оттуда.
+A menu opens, then the wizard asks everything in order. First the installer copies itself
+to `/opt/luckystack` and from then on runs from there.
 
-Если хочется сначала посмотреть, что он будет делать, есть демо-прогон,
-который ничего не меняет:
+If you want to see what it would do first, there is a demo run that changes nothing:
 
 ```bash
-sudo bash server-setup.sh --dry-run
+sudo bash server-setup.sh --lang en --dry-run
 ```
 
-Сборка nginx и первая загрузка баз ClamAV идут долго, это нормально.
-Что происходит, видно в журнале: `tail -f /var/log/luckystack/setup.log`.
+Building nginx and the first download of the ClamAV databases take a while, that's normal.
+You can watch what happens in the log: `tail -f /var/log/luckystack/setup.log`.
 
-## Как пользоваться потом
+## How to use it afterwards
 
-После установки всё делается командой `luckyctl`. Просто `luckyctl` открывает
-то же меню, а для частых дел есть команды:
+After the install everything is done with the `luckyctl` command. Plain `luckyctl` opens
+the same menu, and there are commands for common tasks:
 
 ```bash
-luckyctl status                # что стоит и каких версий
-luckyctl check                 # проверка здоровья сервера
-luckyctl cve                   # не вышли ли исправления безопасности для nginx и PHP
-luckyctl blacklist             # не попали ли IP и почтовые домены в чёрные списки
-luckyctl sites                 # как отвечают все сайты и панель
-luckyctl changes               # какие файлы менял установщик и когда
-luckyctl update                # обновить пакеты и заново наложить наши настройки
-luckyctl update nginx          # пересобрать nginx на свежую версию
-luckyctl rollback nginx        # вернуть прошлую сборку nginx
-luckyctl backup                # сделать бэкап сейчас
-luckyctl add-php 8.4           # доставить версию PHP
-luckyctl log                   # хвост журнала
-luckyctl help                  # все команды
+luckyctl status                # what is installed and which versions
+luckyctl check                 # server health check
+luckyctl cve                   # whether security fixes are out for nginx, PHP and Roundcube
+luckyctl blacklist             # whether the IP and mail domains are on blacklists
+luckyctl sites                 # how every site and the panel respond
+luckyctl changes               # which files the installer changed and when
+luckyctl update                # update packages and reapply our settings
+luckyctl update nginx          # rebuild nginx on a fresh version
+luckyctl rollback nginx        # bring back the previous nginx build
+luckyctl backup                # make a backup now
+luckyctl add-php 8.4           # add a PHP version
+luckyctl log                   # tail of the log
+luckyctl help                  # all commands
 ```
 
-Большую часть того же можно сделать из панели ISPConfig, в меню «Дополнения».
+Most of this can also be done from the ISPConfig panel, in the "Add-ons" menu.
 
-## Где что лежит
+## Where things are
 
 ```
-/opt/luckystack/current          код рабочего выпуска (прошлые рядом, для отката)
-/etc/luckystack/setup.conf       ответы мастера и пароли, только для root
-/var/lib/luckystack/setup.state  какие этапы пройдены
-/var/log/luckystack/setup.log    журнал
+/opt/luckystack/current          code of the running release (previous ones next to it, for rollback)
+/etc/luckystack/setup.conf       wizard answers and passwords, root only
+/var/lib/luckystack/setup.state  which stages are done
+/var/log/luckystack/setup.log    log
 ```
 
-В `setup.conf` лежат сгенерированные пароли, его никуда не выкладывайте.
+`setup.conf` holds generated passwords, don't publish it anywhere.
 
-После установки на экране будут все доступы. Пароль `admin` от панели ISPConfig
-смените сразу.
+At the end of the install all the logins are on the screen. Change the ISPConfig `admin`
+password right away.
 
-## Если что-то пошло не так
+## If something goes wrong
 
-Если этап упал, установщик покажет последние строки журнала и предложит повторить,
-пропустить или выйти. Продолжить потом можно с того же места: `luckyctl install --resume`.
+If a stage fails, the installer shows the last lines of the log and offers to retry, skip
+or exit. You can continue later from the same place: `luckyctl install --resume`.
 
-Если сборка nginx падает раз за разом, помогает чистая сборка без остатков
-прошлых попыток: `luckyctl install --clean-build --only webserver`.
+If the nginx build fails again and again, a clean build without leftovers from earlier
+attempts helps: `luckyctl install --clean-build --only webserver`.
 
-Подробно про все ключи, этапы и настройки написано в
-[DOCUMENTATION.md](DOCUMENTATION.md), про первые шаги после установки в
-[GETTING-STARTED.md](GETTING-STARTED.md).
+All options, stages and settings are described in [DOCUMENTATION.md](DOCUMENTATION.md)
+(in Russian) and on the [site](https://luckystack.luckyman.name/en/docs/) (in English),
+the first steps after the install in [GETTING-STARTED.md](GETTING-STARTED.md).
 
-## Важно
+The site pages are in site/content, the English ones in site/en/content. They are
+built with `node site/build.mjs DIR`.
 
-Скрипт ставит пакеты и меняет системные настройки: fstab, firewall, systemd,
-конфиги служб. Перед боевым сервером лучше прогнать его на тестовом.
+## Important
 
-## Версии и обновление
+The script installs packages and changes system settings: fstab, firewall, systemd,
+service configs. Try it on a test server before a production one.
 
-Каждая версия выходит релизом на GitHub, что в ней поменялось, написано в
-[CHANGELOG.md](CHANGELOG.md). Узнать, что стоит и есть ли новее, и обновиться:
+## Versions and updates
+
+Every version is a release on GitHub, what changed is in [CHANGELOG.md](CHANGELOG.md).
+To see what is installed, whether there is something newer, and to update:
 
 ```bash
 luckyctl version
 luckyctl self-update
 ```
 
-Обновление ставит новую версию рядом со старой, вернуться можно командой
-`luckyctl rollback luckystack`. Настройки сервера оно не трогает, то новое, что
-касается самого сервера, применяет `luckyctl update`.
+The update puts the new version next to the old one, you can go back with
+`luckyctl rollback luckystack`. It doesn't touch the server settings, the new things that
+concern the server itself are applied by `luckyctl update`.
 
-## Лицензия
+## License
 
-MIT, полный текст в [LICENSE](LICENSE). Пользуйтесь, меняйте и встраивайте куда
-угодно, только сохраните строку с копирайтом.
+MIT, the full text is in [LICENSE](LICENSE). Use it, change it and build it into anything,
+just keep the copyright line.
