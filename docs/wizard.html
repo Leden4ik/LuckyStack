@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мастер установки · LuckyStack</title>
+<meta name="description" content="Мастер задаёт вопросы по порядку, записывает ответы в файл настроек и только потом начинает ставить. До последнего подтверждения на сервере ничего не меняется. ">
+<link rel="alternate" hreflang="en" href="../en/docs/wizard.html">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem('ls-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}})()</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../docs/style.css">
+</head>
+<body data-copy="Копировать" data-copied="Готово" data-none="Ничего не нашлось">
+<header class="top">
+<button type="button" class="burger" aria-label="Разделы" aria-expanded="false"><span></span></button>
+<a class="brand" href="../" aria-label="LuckyStack, главная"><svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="var(--line)" stroke-width="1.5"/><ellipse cx="17" cy="17" rx="15" ry="6" fill="none" stroke="var(--cool)" stroke-width="1.3" transform="rotate(-24 17 17)"/><circle cx="17" cy="17" r="5" fill="var(--acc)"/><circle cx="29.5" cy="11.2" r="2" fill="var(--fg)"/></svg>LuckyStack</a>
+<nav class="topnav"><a href="quickstart.html">Быстрый старт</a><a href="luckyctl.html">Команда luckyctl</a><a href="panel.html">Панель Дополнения</a><a href="faq.html">Вопросы</a><a href="https://github.com/Leden4ik/LuckyStack">GitHub</a></nav>
+<button type="button" class="find"><span>Поиск</span><kbd>Ctrl K</kbd></button>
+<a class="lang" href="../en/docs/wizard.html" hreflang="en" lang="en">English</a>
+<button type="button" class="theme" aria-label="Светлая или тёмная тема"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="shade"></div>
+<aside class="side"><nav><div class="group">Начало</div><a href="index.html">Что такое LuckyStack</a><a href="quickstart.html">Быстрый старт</a><a href="requirements.html">Требования</a><div class="group">Установка</div><a href="wizard.html" class="on" aria-current="page">Мастер установки</a><a href="stages.html">Этапы</a><a href="unattended.html">Установка без вопросов</a><a href="apache.html">Apache</a><div class="group">Работа с сервером</div><a href="luckyctl.html">Команда luckyctl</a><a href="panel.html">Панель Дополнения</a><a href="updates.html">Обновления</a><a href="rollback.html">Откат</a><div class="group">Защита и данные</div><a href="security.html">Безопасность</a><a href="backup.html">Бэкапы</a><a href="notify.html">Уведомления и бот</a><div class="group">Справочник</div><a href="config.html">Настройки setup.conf</a><a href="files.html">Файлы и журналы</a><a href="trouble.html">Решение проблем</a><a href="faq.html">Вопросы</a></nav><div class="ver">Версия 0.1.13</div></aside>
+<main class="page"><article>
+<div class="crumb">Установка</div>
+<h1>Мастер установки</h1>
+<p>Мастер задаёт вопросы по порядку, записывает ответы в файл настроек и только потом начинает ставить. До последнего подтверждения на сервере ничего не меняется.</p>
+<p>Первым мастер спрашивает язык: русский или английский. Выбор записывается в <code>setup.conf</code> (ключ <code>UI_LANG</code>), на этом языке потом говорят все команды <code>luckyctl</code>. Панели в ISPConfig показываются на языке пользователя ISPConfig, он настраивается в самой панели.</p>
+<h2 id="как-выглядит-вопрос">Как выглядит вопрос<a class="anchor" href="#как-выглядит-вопрос" aria-label="Ссылка на раздел">#</a></h2>
+<p>Каждый вопрос показывается рамкой с вариантами. В квадратных скобках стоит вариант по умолчанию, он выбирается клавишей Enter. Вывод мастера на тестовом сервере:</p>
+<div class="code term"><pre><code>┌─ Какую версию nginx собирать ────────────────────────────────────────────────┐
+│ 1) stable — проверенная стабильная (рекомендуется)                           │
+│ 2) mainline — новее, свежие возможности (чуть менее обкатана)                │
+└──────────────────────────────────────────────────────────────────────────────┘
+Ваш выбор [1]: 1
+
+┌─ Какой OpenSSL собирать с nginx ─────────────────────────────────────────────┐
+│ 1) 3.5 LTS — поддержка до апреля 2030 (рекомендуется)                        │
+│ 2) 4.1 — самая новая, поддержка до ноября 2027                               │
+│ 3) 4.0 — поддержка до мая 2027                                               │
+└──────────────────────────────────────────────────────────────────────────────┘
+Ваш выбор [1]: ▍</code></pre></div>
+<h2 id="вопросы">Вопросы<a class="anchor" href="#вопросы" aria-label="Ссылка на раздел">#</a></h2>
+<p>Вопросы идут группами. Если какая-то часть не выбрана, вопросы про неё не задаются.</p>
+<div class="tbl"><table><thead><tr><th scope="col">Вопрос</th><th scope="col">По умолчанию</th><th scope="col">Пояснение</th></tr></thead><tbody><tr><th scope="row">Имя сервера и часовой пояс</th><td>из системы</td><td>Полное имя с A-записью. Если хостер уже выставил имя, мастер подставляет его сам. Часовой пояс ставится сразу в систему, PHP, MariaDB и ISPConfig</td></tr><tr><th scope="row">Профиль установки</th><td>Веб + почта</td><td>Минимальный, Веб + почта, Полный или Свой. Профиль заранее отмечает компоненты, их можно поправить</td></tr><tr><th scope="row">Веб-сервер</th><td>nginx</td><td>nginx собирается из исходников с HTTP/3 и Brotli. Apache ставится из пакетов, понимает <code>.htaccess</code> и умеет WAF. Для Apache мастер дальше спрашивает, откуда его ставить и в каком режиме включить WAF, об этом на странице <a href="apache.html">Apache</a></td></tr><tr><th scope="row">Ветка nginx</th><td>stable</td><td>mainline получает новые возможности раньше</td></tr><tr><th scope="row">Набор возможностей nginx</th><td>Рекомендуемый</td><td>HTTP/3, Brotli, zstd и ускорения. Полный добавляет статистику трафика, в Своём модули отмечаются вручную</td></tr><tr><th scope="row">Ветка OpenSSL</th><td>3.5 LTS</td><td>3.5 поддерживается до апреля 2030 года, 4.1 до ноября 2027, 4.0 до мая 2027</td></tr><tr><th scope="row">Версии PHP</th><td>8.3 и версия системы</td><td>Можно отметить несколько и выбрать версию по умолчанию. Ещё одна версия добавляется потом командой <code>luckyctl add-php</code></td></tr><tr><th scope="row">Компоненты сервера</th><td>по профилю</td><td>Почта, антиспам, DNS, FTP, phpMyAdmin, PostgreSQL, Node.js</td></tr><tr><th scope="row">Защита от атак</th><td>CrowdSec и ufw</td><td>CrowdSec с общими списками атакующих и ufw с закрытыми по умолчанию портами</td></tr><tr><th scope="row">Порт панели</th><td>8080</td><td>Любой свободный порт. Панель открывается только по имени сервера, по IP закрыта</td></tr><tr><th scope="row">Доступ к панели по IP</th><td>пусто</td><td>Свои постоянные IP через пробел. Пусто значит панель открыта всем адресам</td></tr><tr><th scope="row">Порт SSH</th><td>текущий</td><td>Enter оставляет порт, на котором SSH работает сейчас. Новый порт включается в самом конце, с защитой от потери доступа</td></tr><tr><th scope="row">Версия ISPConfig</th><td>nightly</td><td>Nightly это свежая сборка из git. Stable это официальный выпуск, на новых PHP его автоустановка иногда останавливается</td></tr><tr><th scope="row">Откуда ставить Roundcube</th><td>с сайта разработчиков, ветка 1.7</td><td>Такую версию можно откатить. Ветка 1.6 с ноября 2026 года не получает исправлений. В пакетах Debian версия старее, она обновляется вместе с системой</td></tr><tr><th scope="row">Бэкап и уведомления</th><td>бэкап в 03:30</td><td>Каталог, срок хранения, почта и Telegram для уведомлений</td></tr></tbody></table></div>
+<h2 id="итог-перед-установкой">Итог перед установкой<a class="anchor" href="#итог-перед-установкой" aria-label="Ссылка на раздел">#</a></h2>
+<p>После вопросов мастер сохраняет ответы в <code>/etc/luckystack/setup.conf</code>, показывает сводку и спрашивает, начинать ли установку. При ответе «нет» на сервере ничего не меняется. Чтобы поправить ответ, запустите <code>luckyctl install</code> ещё раз.</p>
+
+<div class="pn"><a href="requirements.html"><small>Назад</small>Требования</a><a class="next" href="stages.html"><small>Дальше</small>Этапы</a></div>
+</article>
+<nav class="toc"><div class="group">На этой странице</div><a href="#как-выглядит-вопрос">Как выглядит вопрос</a><a href="#вопросы">Вопросы</a><a href="#итог-перед-установкой">Итог перед установкой</a></nav>
+</main>
+<dialog class="search"><form method="dialog"><input type="search" placeholder="Что найти" autocomplete="off" aria-label="Поиск по документации"><button aria-label="Закрыть">Esc</button></form><div class="hits"></div></dialog>
+<script src="search.js" defer></script>
+<script src="../docs/app.js" defer></script>
+</body>
+</html>

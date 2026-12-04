@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Обновления · LuckyStack</title>
+<meta name="description" content="Обновление из панели и командой luckyctl update идёт одним путём. По умолчанию обновляются пакеты и настройки LuckyStack, ядро не трогается. После обновления из">
+<link rel="alternate" hreflang="en" href="../en/docs/updates.html">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem('ls-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}})()</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../docs/style.css">
+</head>
+<body data-copy="Копировать" data-copied="Готово" data-none="Ничего не нашлось">
+<header class="top">
+<button type="button" class="burger" aria-label="Разделы" aria-expanded="false"><span></span></button>
+<a class="brand" href="../" aria-label="LuckyStack, главная"><svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="var(--line)" stroke-width="1.5"/><ellipse cx="17" cy="17" rx="15" ry="6" fill="none" stroke="var(--cool)" stroke-width="1.3" transform="rotate(-24 17 17)"/><circle cx="17" cy="17" r="5" fill="var(--acc)"/><circle cx="29.5" cy="11.2" r="2" fill="var(--fg)"/></svg>LuckyStack</a>
+<nav class="topnav"><a href="quickstart.html">Быстрый старт</a><a href="luckyctl.html">Команда luckyctl</a><a href="panel.html">Панель Дополнения</a><a href="faq.html">Вопросы</a><a href="https://github.com/Leden4ik/LuckyStack">GitHub</a></nav>
+<button type="button" class="find"><span>Поиск</span><kbd>Ctrl K</kbd></button>
+<a class="lang" href="../en/docs/updates.html" hreflang="en" lang="en">English</a>
+<button type="button" class="theme" aria-label="Светлая или тёмная тема"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="shade"></div>
+<aside class="side"><nav><div class="group">Начало</div><a href="index.html">Что такое LuckyStack</a><a href="quickstart.html">Быстрый старт</a><a href="requirements.html">Требования</a><div class="group">Установка</div><a href="wizard.html">Мастер установки</a><a href="stages.html">Этапы</a><a href="unattended.html">Установка без вопросов</a><a href="apache.html">Apache</a><div class="group">Работа с сервером</div><a href="luckyctl.html">Команда luckyctl</a><a href="panel.html">Панель Дополнения</a><a href="updates.html" class="on" aria-current="page">Обновления</a><a href="rollback.html">Откат</a><div class="group">Защита и данные</div><a href="security.html">Безопасность</a><a href="backup.html">Бэкапы</a><a href="notify.html">Уведомления и бот</a><div class="group">Справочник</div><a href="config.html">Настройки setup.conf</a><a href="files.html">Файлы и журналы</a><a href="trouble.html">Решение проблем</a><a href="faq.html">Вопросы</a></nav><div class="ver">Версия 0.1.13</div></aside>
+<main class="page"><article>
+<div class="crumb">Работа с сервером</div>
+<h1>Обновления</h1>
+<p>Обновление из панели и командой <code>luckyctl update</code> идёт одним путём. По умолчанию обновляются пакеты и настройки LuckyStack, ядро не трогается. После обновления из консоли панель обновляет сведения и проверку в течение пары минут.</p>
+<h2 id="steps">Порядок<a class="anchor" href="#steps" aria-label="Ссылка на раздел">#</a></h2>
+<ol><li>Бэкап. Делается, только если выбрано ядро. Если бэкап не удался, обновление не начинается.</li><li>Ядро: сборка nginx, апдейтер ISPConfig. Новый nginx перед подменой проверяет ваш конфиг.</li><li>Правки LuckyStack: всё, что затёр апдейтер ISPConfig, накладывается заново.</li><li>Отчёт: итог в Telegram и на почту, журнал в панели.</li></ol>
+<h2 id="always">Что обновляется всегда<a class="anchor" href="#always" aria-label="Ссылка на раздел">#</a></h2>
+<ul><li>Пакеты системы через apt.</li><li>Автообновления безопасности, sysctl, fail2ban, права на конфиги.</li><li>Шаблоны ISPConfig: HTTP/2, TLS 1.3 и HTTP/3 для панели и сайтов.</li><li>Ограничение доступа по IP: панель только по имени сервера, phpMyAdmin только со своих адресов.</li><li>Все панели группы Дополнения и регистрация версий PHP в ISPConfig.</li><li>Метапакеты PHP вроде php-mysql закрепляются на своей ветке, чтобы <code>apt full-upgrade</code> не поставил новую ветку PHP целиком.</li></ul>
+<p>Каждый пункт можно запускать сколько угодно раз. Если всё уже на месте, пункт так и пишет и ничего не меняет.</p>
+<h2 id="sitecheck">Проверка сайтов до и после<a class="anchor" href="#sitecheck" aria-label="Ссылка на раздел">#</a></h2>
+<p>Перед первым шагом обновление запоминает, как отвечают панель, Roundcube, phpMyAdmin и каждый сайт ISPConfig по https и http, а после всех шагов опрашивает их ещё раз. Если адрес перестал отвечать или стал отдавать ошибку 5xx или 4xx вместо страницы, это попадает в итог обновления как ошибка: в журнал задания в панели и в уведомление. Такие адреса перепроверяются несколько раз, потому что службы могут ещё перезапускаться.</p>
+<p>Если в этот раз пересобирался nginx и обновление запущено из консоли, проверка сразу предлагает вернуть прошлую сборку. Адреса, которые не работали ещё до обновления, ошибкой не считаются.</p>
+<p>Выключить проверку: <code>UPDATE_SITECHECK=n</code>. Вручную то же делает <a href="luckyctl.html#sites">luckyctl sites</a>.</p>
+<h2 id="core">Ядро только по запросу<a class="anchor" href="#core" aria-label="Ссылка на раздел">#</a></h2>
+<p>Пересборка nginx и обновление ISPConfig делаются, только если их отметили в панели или подтвердили в консоли. Пароль root MariaDB и основные конфиги служб при обновлении не трогаются.</p>
+<div class="code"><button type="button" class="copy">Копировать</button><pre><code>luckyctl update                     # спросит, что обновлять
+luckyctl update --dry-run           # показать план, ничего не меняя
+luckyctl update pkgs security       # только эти пункты, без вопросов
+luckyctl update nginx ispconfig     # обновить ядро без вопросов</code></pre></div>
+<p>Пункты: <code>pkgs</code>, <code>security</code>, <code>confcustom</code>, <code>tuning</code>, <code>mail</code>, <code>certs</code>, <code>rcplugins</code>, <code>backup</code>, <code>notify</code>, <code>nginx</code>, <code>ispconfig</code>.</p>
+<h2 id="log">Журнал обновления<a class="anchor" href="#log" aria-label="Ссылка на раздел">#</a></h2>
+<p>Журнал задания из панели (Дополнения › Обслуживание сервера › задание 156), сокращён:</p>
+<div class="code term"><pre><code>                           Режим обновления / патчей
+[i] Ядро — nginx (пересборка) и ISPConfig (офиц. апдейтер) — обновляется ТОЛЬКО по явному запросу.
+[i] Пароль root MariaDB и базовые конфиги служб НЕ трогаются.
+[→] Обновление: Модернизация vhost панели/apps (http2/http3)
+[i] vhost панели/apps уже современны (http2 on; + TLSv1.3) — изменений нет.
+[i] UFW: UDP для QUIC/HTTP3 — панель 3333 только с 198.51.100.7 198.51.100.8, apps 3331 всем.
+[→] Обновление: Регистрация версий PHP в ISPConfig
+[✓] Версии PHP в ISPConfig: добавлено 0, синхронизировано 4.
+[→] Обновление: Расширение firewall ISPConfig (IP-ограничения портов)
+[i] В панель Firewall засеяно правил-источников: 5 (SSH/панель/MySQL). Существующие не тронуты.
+[✓] Firewall ISPConfig расширен: модуль «Firewall IP-rules» (отдельные поля) + плагин (before.rules).
+[→] Обновление: Заморозка vhost (галочка «Не обновлять vhost»)
+[✓] Заморозка vhost развёрнута: галочка у сайта + плагин (restore frozen-vhost после регенерации).
+[→] Обновление: Панель CrowdSec (активные баны + снятие)
+[✓] Панель CrowdSec развёрнута (меню «Дополнения» → CrowdSec; кэш решений + очередь снятия + cron).
+[→] Обновление: Composer (глобально)
+[i] Composer уже установлен: Composer version 2.11.1 2026-10-30 14:52:10
+...</code></pre></div>
+<div class="tbl"><table><thead><tr><th scope="col">Знак</th><th scope="col">Значение</th></tr></thead><tbody><tr><th scope="row">[→]</th><td>начало шага</td></tr><tr><th scope="row">[✓]</th><td>сделано</td></tr><tr><th scope="row">[i]</th><td>пояснение</td></tr><tr><th scope="row">[!]</th><td>предупреждение</td></tr><tr><th scope="row">[✗]</th><td>ошибка</td></tr></tbody></table></div>
+<div class="call note"><p>Сбой одного шага не обрывает остальные. Если, например, не скачалась новая версия Roundcube, остальные шаги всё равно выполняются, а в итоге написано, какой шаг не прошёл. Его можно повторить отдельно.</p></div>
+<h2 id="self-update">Обновление LuckyStack<a class="anchor" href="#self-update" aria-label="Ссылка на раздел">#</a></h2>
+<p>Код LuckyStack обновляется отдельно от сервера. <code>luckyctl version</code> показывает, какая версия стоит, есть ли новее и что в ней изменилось, <code>luckyctl self-update</code> ставит новую.</p>
+<p>Каждый выпуск подписан. К выпуску на GitHub приложены архив, файл SHA256SUMS с контрольной суммой и подпись к нему. Перед установкой сервер проверяет подпись ключом из уже стоящей версии через ssh-keygen, затем сумму архива и что версия внутри совпадает с номером выпуска. Если что-то не сходится, обновление останавливается и ничего не меняется.</p>
+<p>Новая версия встаёт рядом со старой, вернуться можно командой <code>luckyctl rollback luckystack</code>. Настройки сервера при этом не меняются, новое для самого сервера применяет <code>luckyctl update</code>. Что поменялось в каждой версии, написано в <a href="https://github.com/Leden4ik/LuckyStack/blob/main/CHANGELOG.md">журнале изменений</a>.</p>
+<div class="code"><button type="button" class="copy">Копировать</button><pre><code>luckyctl version                    # что стоит и есть ли новее
+luckyctl self-update                # поставить последний выпуск
+luckyctl rollback luckystack        # вернуть прошлый</code></pre></div>
+<div class="call warn"><p>У выпусков до 0.1.6 нет подписанного архива, self-update их не ставит. Такой выпуск ставится без проверки подписи: <code>SELF_UPDATE_REF=v0.1.5 SELF_UPDATE_ALLOW_UNSIGNED=y luckyctl self-update</code>.</p></div>
+
+<div class="pn"><a href="panel.html"><small>Назад</small>Панель Дополнения</a><a class="next" href="rollback.html"><small>Дальше</small>Откат</a></div>
+</article>
+<nav class="toc"><div class="group">На этой странице</div><a href="#steps">Порядок</a><a href="#always">Что обновляется всегда</a><a href="#sitecheck">Проверка сайтов до и после</a><a href="#core">Ядро только по запросу</a><a href="#log">Журнал обновления</a><a href="#self-update">Обновление LuckyStack</a></nav>
+</main>
+<dialog class="search"><form method="dialog"><input type="search" placeholder="Что найти" autocomplete="off" aria-label="Поиск по документации"><button aria-label="Закрыть">Esc</button></form><div class="hits"></div></dialog>
+<script src="search.js" defer></script>
+<script src="../docs/app.js" defer></script>
+</body>
+</html>

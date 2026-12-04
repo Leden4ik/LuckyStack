@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The luckyctl command · LuckyStack</title>
+<meta name="description" content="Everything done with the server from the console is done with the luckyctl command. It works from any directory. Help for a subcommand opens with luckyctl help ">
+<link rel="alternate" hreflang="ru" href="../../docs/luckyctl.html">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem('ls-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}})()</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../docs/style.css">
+</head>
+<body data-copy="Copy" data-copied="Copied" data-none="Nothing found">
+<header class="top">
+<button type="button" class="burger" aria-label="Sections" aria-expanded="false"><span></span></button>
+<a class="brand" href="../../en/" aria-label="LuckyStack, home page"><svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="var(--line)" stroke-width="1.5"/><ellipse cx="17" cy="17" rx="15" ry="6" fill="none" stroke="var(--cool)" stroke-width="1.3" transform="rotate(-24 17 17)"/><circle cx="17" cy="17" r="5" fill="var(--acc)"/><circle cx="29.5" cy="11.2" r="2" fill="var(--fg)"/></svg>LuckyStack</a>
+<nav class="topnav"><a href="quickstart.html">Quick start</a><a href="luckyctl.html" class="on">The luckyctl command</a><a href="panel.html">The Add-ons panel</a><a href="faq.html">FAQ</a><a href="https://github.com/Leden4ik/LuckyStack">GitHub</a></nav>
+<button type="button" class="find"><span>Search</span><kbd>Ctrl K</kbd></button>
+<a class="lang" href="../../docs/luckyctl.html" hreflang="ru" lang="ru">Русский</a>
+<button type="button" class="theme" aria-label="Light or dark theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="shade"></div>
+<aside class="side"><nav><div class="group">Getting started</div><a href="index.html">What LuckyStack is</a><a href="quickstart.html">Quick start</a><a href="requirements.html">Requirements</a><div class="group">Installation</div><a href="wizard.html">Setup wizard</a><a href="stages.html">Stages</a><a href="unattended.html">Unattended install</a><a href="apache.html">Apache</a><div class="group">Running the server</div><a href="luckyctl.html" class="on" aria-current="page">The luckyctl command</a><a href="panel.html">The Add-ons panel</a><a href="updates.html">Updates</a><a href="rollback.html">Rollback</a><div class="group">Security and data</div><a href="security.html">Security</a><a href="backup.html">Backups</a><a href="notify.html">Notifications and bot</a><div class="group">Reference</div><a href="config.html">setup.conf settings</a><a href="files.html">Files and logs</a><a href="trouble.html">Troubleshooting</a><a href="faq.html">FAQ</a></nav><div class="ver">Version 0.1.13</div></aside>
+<main class="page"><article>
+<div class="crumb">Running the server</div>
+<h1>The luckyctl command</h1>
+<p>Everything done with the server from the console is done with the <code>luckyctl</code> command. It works from any directory. Help for a subcommand opens with <code>luckyctl help &lt;command&gt;</code>. Without a command, <code>luckyctl</code> opens the main menu with the same actions.</p>
+<p>Any command can be run once in the other language, the <code>--lang</code> key goes anywhere: <code>luckyctl check --lang en</code>.</p>
+<h2 id="commands">Commands<a class="anchor" href="#commands" aria-label="Link to this section">#</a></h2>
+<div class="tbl"><table><thead><tr><th scope="col">Command</th><th scope="col">What it does</th></tr></thead><tbody><tr><th scope="row">install</th><td>The setup wizard. Flags <code>--resume</code>, <code>--only</code>, <code>--from</code>, <code>--unattended</code>, <code>--reconfigure</code>, <code>--force</code>, <code>--dry-run</code>, <code>--clean-build</code></td></tr><tr><th scope="row">status</th><td>What is installed, which versions and what is waiting for an update</td></tr><tr><th scope="row">check</th><td>Health check: services, ports, certificates, backups, security, security fixes and mail reputation</td></tr><tr><th scope="row">cve</th><td>Whether security fixes are out for nginx, OpenSSL in the nginx build, PHP and Roundcube, whether Rspamd, MariaDB and CrowdSec have newer versions, whether a PHP version or the Roundcube branch has reached end of support</td></tr><tr><th scope="row">blacklist</th><td>Mail reputation: the PTR reverse record of the external IP, the IP in the Spamhaus ZEN, SpamCop, PSBL and Mailspike blacklists, mail domains in Spamhaus DBL</td></tr><tr><th scope="row">sites</th><td>How every ISPConfig site responds over https and http, plus the panel, Roundcube and phpMyAdmin, and what changed since the last check</td></tr><tr><th scope="row">changes</th><td>Which config files each installer step added, changed or deleted. <code>changes 5</code> shows the last 5 steps, <code>changes /etc/nginx/nginx.conf</code> the history of one file</td></tr><tr><th scope="row">log 100</th><td>The last lines of the installer log</td></tr><tr><th scope="row">paths</th><td>Where the code, settings, state and log are</td></tr><tr><th scope="row">update</th><td>Update packages and reapply the LuckyStack settings. The core only after confirmation</td></tr><tr><th scope="row">rollback nginx</th><td>Bring back the previous nginx build. Running it again undoes the rollback</td></tr><tr><th scope="row">rollback roundcube</th><td>Bring back the previous Roundcube version together with the database schema</td></tr><tr><th scope="row">rollback luckystack</th><td>Bring back the previous LuckyStack release</td></tr><tr><th scope="row">backup</th><td>Make a backup now, <code>backup list</code> shows the snapshots</td></tr><tr><th scope="row">restore</th><td>Restore databases, configs, sites or mail from a snapshot</td></tr><tr><th scope="row">add-php 8.6</th><td>Add a PHP version, it shows up in the sites' list right away</td></tr><tr><th scope="row">remove-php 8.3</th><td>Remove a PHP version. A version that has sites on it, including sites on the default PHP, cannot be removed</td></tr><tr><th scope="row">fix-world-writable</th><td>Remove write access for everyone from files in /etc, /usr/local and /var/www. The old permissions are saved, to bring them back: <code>fix-world-writable --revert FILE</code></td></tr><tr><th scope="row">timezone Europe/Moscow</th><td>Change the time zone in the system, PHP, MariaDB, ISPConfig and cron</td></tr><tr><th scope="row">adopt</th><td>Add backup, notifications and protection to a server that was set up by hand</td></tr><tr><th scope="row">diagnostics</th><td>Collect an archive for troubleshooting, without passwords and keys</td></tr><tr><th scope="row">uninstall</th><td>Remove components. Data stays, with <code>--purge</code> it is removed too</td></tr><tr><th scope="row">self-update</th><td>Install the latest LuckyStack release from GitHub if the signature and checksum match. The previous release stays for a rollback</td></tr><tr><th scope="row">version</th><td>Which version is installed, where it came from, whether there is a newer one and what changed in it</td></tr></tbody></table></div>
+<h2 id="status">luckyctl status<a class="anchor" href="#status" aria-label="Link to this section">#</a></h2>
+<p>Shows what is installed on the server and which versions. Output on the test server, Russian interface, the blocks with services and database admin tools are removed:</p>
+<div class="code term"><pre><code>════════════════════════════════════════════════════════════════════════════════
+             Состояние системы — установленные компоненты и версии
+════════════════════════════════════════════════════════════════════════════════
+┌─ ОС ─────────────────────────────────────────────────────────────────────────┐
+│   Debian GNU/Linux 12 (bookworm)                                             │
+└──────────────────────────────────────────────────────────────────────────────┘
+┌─ Веб-сервер ─────────────────────────────────────────────────────────────────┐
+│   nginx: 1.30.8 · active                                                     │
+└──────────────────────────────────────────────────────────────────────────────┘
+┌─ PHP ────────────────────────────────────────────────────────────────────────┐
+│   php7.4: PHP 7.4.33 · active                                                │
+│   php8.2: PHP 8.2.35 · active                                                │
+│   php8.4: PHP 8.4.27 · active                                                │
+│   php8.5: PHP 8.5.12 · active                                                │
+│   default php → PHP 8.4.27                                                   │
+└──────────────────────────────────────────────────────────────────────────────┘
+┌─ Базы данных ────────────────────────────────────────────────────────────────┐
+│   MariaDB: 12.3.3-MariaDB · active                                           │
+│   Redis: 7.0.15 · active                                                     │
+└──────────────────────────────────────────────────────────────────────────────┘
+┌─ Почта / антиспам ───────────────────────────────────────────────────────────┐
+│   Postfix: 3.7.11 · active                                                   │
+│   Dovecot: 2.3.19.1 · active                                                 │
+│   Rspamd: 4.2.3 · active                                                     │
+│   ClamAV: 1.4.6 · active                                                     │
+└──────────────────────────────────────────────────────────────────────────────┘
+┌─ Безопасность ───────────────────────────────────────────────────────────────┐
+│   CrowdSec: v1.8.2 · active                                                  │
+│   UFW: active                                                                │
+│   fail2ban: 2 · active                                                       │
+└──────────────────────────────────────────────────────────────────────────────┘
+┌─ Обновления ─────────────────────────────────────────────────────────────────┐
+│   Пакетов apt к обновлению: 0                                                │
+│   ISPConfig: 3.3dev (nightly) → есть сборка от 2026-11-07                    │
+└──────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<h2 id="check">luckyctl check<a class="anchor" href="#check" aria-label="Link to this section">#</a></h2>
+<p>Checks the server item by item and writes a summary at the end.</p>
+<div class="tbl"><table><thead><tr><th scope="col">Mark</th><th scope="col">Meaning</th></tr></thead><tbody><tr><th scope="row">✓</th><td>fine</td></tr><tr><th scope="row">!</th><td>warning</td></tr><tr><th scope="row">✗</th><td>error</td></tr><tr><th scope="row">i</th><td>for information, not counted in the summary</td></tr></tbody></table></div>
+<p>Besides services, ports, certificates and backups the check has the sections Security fixes (the same as <code>luckyctl cve</code>) and Mail reputation (the same as <code>luckyctl blacklist</code>, if mail is installed). The same check runs in the background every six hours and sends a notification when a new problem shows up. Security fixes and blacklists are reported by the monitor once a day.</p>
+<p>Output on the test server, Russian interface, only some of the 48 items are shown:</p>
+<div class="code term"><pre><code>════════════════════════════════════════════════════════════════════════════════
+                           Проверка здоровья сервера
+════════════════════════════════════════════════════════════════════════════════
+┌─ Сервисы ────────────────────────────────────────────────────────────────────┐
+│   ✓ nginx (nginx): active                                                    │
+│   ✓ MariaDB (mariadb): active                                                │
+│   ✓ PHP-FPM 8.4 (php8.4-fpm): active                                         │
+│   ✓ Postfix (postfix): active                                                │
+│   ✓ CrowdSec (crowdsec): active                                              │
+│   ✓ конфигурация nginx валидна (nginx -t)                                    │
+└──────────────────────────────────────────────────────────────────────────────┘
+┌─ Сетевые порты (LISTEN) ─────────────────────────────────────────────────────┐
+│   ✓ порт 443 (web) слушается                                                 │
+│   ✓ HTTP/3: nginx слушает UDP/443 (QUIC)                                     │
+│   ✓ HTTP/3: UDP/443 открыт в ufw                                             │
+│   ✓ чувствительные сервисы (БД/кэш) не торчат наружу (только localhost)      │
+└──────────────────────────────────────────────────────────────────────────────┘
+┌─ TLS-сертификаты ────────────────────────────────────────────────────────────┐
+│   ✓ панель ISPConfig: валиден (87 дн.) (Let's Encrypt)                       │
+│   ✓ LE server.example.com: валиден (87 дн.)                                  │
+└──────────────────────────────────────────────────────────────────────────────┘
+┌─ Исправления безопасности ───────────────────────────────────────────────────┐
+│   ✓ nginx 1.30.8: известных уязвимостей нет (nginx.org)                      │
+│   ✓ OpenSSL в nginx 3.5.9: последний в ветке 3.5                             │
+│   ✓ PHP 8.4.28: последняя версия                                             │
+│   ✓ Roundcube 1.7.7: последняя версия ветки 1.7                              │
+│   ✓ Rspamd 4.3.1: последняя версия в репозитории                             │
+└──────────────────────────────────────────────────────────────────────────────┘
+┌─ Репутация почты ────────────────────────────────────────────────────────────┐
+│   ✓ PTR 203.0.113.10 → server.example.com                                    │
+│   ✓ IP 203.0.113.10 не в чёрных списках (4 проверено)                        │
+│   ✓ почтовые домены не в Spamhaus DBL (3)                                    │
+└──────────────────────────────────────────────────────────────────────────────┘
+┌─ Безопасность и бэкапы ──────────────────────────────────────────────────────┐
+│   ✓ ufw включён и переживёт перезагрузку                                     │
+│   ! SSH: вход по паролю разрешён (надёжнее только по ключу)                  │
+│   ✓ серверный бэкап (БД и конфиги) по расписанию                             │
+│   ! бэкапы только на этом диске, копии вне сервера нет                       │
+│   ! почта (/var/vmail) в бэкап не входит                                     │
+└──────────────────────────────────────────────────────────────────────────────┘
+┌─ Итог ───────────────────────────────────────────────────────────────────────┐
+│   OK: 43   ВНИМАНИЕ: 5   ОШИБКА: 0                                           │
+└──────────────────────────────────────────────────────────────────────────────┘
+[!] Есть предупреждения (5) — посмотрите пункты с !.</code></pre></div>
+<p>The exit code is 0 if there are no errors, so the command can be called from your own monitoring.</p>
+<h2 id="cve">luckyctl cve and blacklist<a class="anchor" href="#cve" aria-label="Link to this section">#</a></h2>
+<p><code>luckyctl cve</code> checks whether security fixes and new versions are out for what is installed on the server:</p>
+<ul><li>nginx is checked against the vulnerability list on nginx.org;</li><li>OpenSSL in the nginx build against the latest release of its branch;</li><li>PHP against the package repository and php.net;</li><li>Roundcube against its releases on GitHub;</li><li>for Rspamd, MariaDB and CrowdSec it checks whether their repositories have a newer version.</li></ul>
+<p>If something is out, the command says what to update with: <code>luckyctl update nginx</code>, <code>luckyctl update pkgs</code> or <code>luckyctl update security</code>.</p>
+<p>A new PHP package build without security fixes is shown as a note, not a warning: the check reads the package changelog. For old PHP branches such as 7.4 it takes into account that the Sury repository backports fixes from newer versions, and shows the date of the last backport. If the Roundcube branch no longer gets fixes, like 1.6 since November 2026, the check warns about moving to 1.7. The check goes online once a day and uses the saved answer the rest of the time.</p>
+<p><code>luckyctl blacklist</code> checks mail reputation: whether the external IP has a PTR reverse record and the name points back to that IP, whether the IP is in the Spamhaus ZEN, SpamCop, PSBL and Mailspike lists, whether any mail domains are in Spamhaus DBL. Spamhaus does not answer queries through public DNS like 1.1.1.1, so the queries go through the local BIND. If the DNS server was not installed, this part of the check is skipped.</p>
+<p>Both checks are part of <code>luckyctl check</code> and the panel, the daily monitor sends a notification about new findings.</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>luckyctl cve                        # fixes and new versions of server software
+luckyctl blacklist                  # PTR and blacklists</code></pre></div>
+<h2 id="sites">luckyctl sites<a class="anchor" href="#sites" aria-label="Link to this section">#</a></h2>
+<p>Shows how every active ISPConfig site responds over https and http, plus the panel, Roundcube and phpMyAdmin. Requests go to this same server by site name, so DNS and an external firewall do not affect the result. At the end the command shows what changed since the last check. The exit code is 1 if some address does not respond or returns a 5xx error. The same check runs on every update, see <a href="updates.html#sitecheck">Updates</a>.</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>luckyctl sites                      # how sites respond and what changed</code></pre></div>
+<h2 id="changes">luckyctl changes<a class="anchor" href="#changes" aria-label="Link to this section">#</a></h2>
+<p>Every install and update step, as well as add-php, remove-php, time zone change, rollback, restore and adopt, records which config files it added (+), changed (~) or deleted (-). It watches /etc, ISPConfig files, /usr/local/sbin, /usr/local/bin, Roundcube settings and plugins, and crontab. A file rewritten with the same content does not count as a change. The log is kept since version 0.1.5 and lives in <code>/var/log/luckystack/changes.log</code>.</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>luckyctl changes                    # last 10 steps
+luckyctl changes 5                  # last 5 steps
+luckyctl changes /etc/nginx/nginx.conf   # history of one file</code></pre></div>
+
+<div class="pn"><a href="apache.html"><small>Back</small>Apache</a><a class="next" href="panel.html"><small>Next</small>The Add-ons panel</a></div>
+</article>
+<nav class="toc"><div class="group">On this page</div><a href="#commands">Commands</a><a href="#status">luckyctl status</a><a href="#check">luckyctl check</a><a href="#cve">luckyctl cve and blacklist</a><a href="#sites">luckyctl sites</a><a href="#changes">luckyctl changes</a></nav>
+</main>
+<dialog class="search"><form method="dialog"><input type="search" placeholder="What to find" autocomplete="off" aria-label="Search the documentation"><button aria-label="Close">Esc</button></form><div class="hits"></div></dialog>
+<script src="search.js" defer></script>
+<script src="../../docs/app.js" defer></script>
+</body>
+</html>

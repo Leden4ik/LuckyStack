@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Add-ons panel · LuckyStack</title>
+<meta name="description" content="Everything LuckyStack adds to ISPConfig is collected in one menu group: System › Add-ons. The native ISPConfig items stay where they are. The group lives in a s">
+<link rel="alternate" hreflang="ru" href="../../docs/panel.html">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem('ls-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}})()</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../docs/style.css">
+</head>
+<body data-copy="Copy" data-copied="Copied" data-none="Nothing found">
+<header class="top">
+<button type="button" class="burger" aria-label="Sections" aria-expanded="false"><span></span></button>
+<a class="brand" href="../../en/" aria-label="LuckyStack, home page"><svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="var(--line)" stroke-width="1.5"/><ellipse cx="17" cy="17" rx="15" ry="6" fill="none" stroke="var(--cool)" stroke-width="1.3" transform="rotate(-24 17 17)"/><circle cx="17" cy="17" r="5" fill="var(--acc)"/><circle cx="29.5" cy="11.2" r="2" fill="var(--fg)"/></svg>LuckyStack</a>
+<nav class="topnav"><a href="quickstart.html">Quick start</a><a href="luckyctl.html">The luckyctl command</a><a href="panel.html" class="on">The Add-ons panel</a><a href="faq.html">FAQ</a><a href="https://github.com/Leden4ik/LuckyStack">GitHub</a></nav>
+<button type="button" class="find"><span>Search</span><kbd>Ctrl K</kbd></button>
+<a class="lang" href="../../docs/panel.html" hreflang="ru" lang="ru">Русский</a>
+<button type="button" class="theme" aria-label="Light or dark theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="shade"></div>
+<aside class="side"><nav><div class="group">Getting started</div><a href="index.html">What LuckyStack is</a><a href="quickstart.html">Quick start</a><a href="requirements.html">Requirements</a><div class="group">Installation</div><a href="wizard.html">Setup wizard</a><a href="stages.html">Stages</a><a href="unattended.html">Unattended install</a><a href="apache.html">Apache</a><div class="group">Running the server</div><a href="luckyctl.html">The luckyctl command</a><a href="panel.html" class="on" aria-current="page">The Add-ons panel</a><a href="updates.html">Updates</a><a href="rollback.html">Rollback</a><div class="group">Security and data</div><a href="security.html">Security</a><a href="backup.html">Backups</a><a href="notify.html">Notifications and bot</a><div class="group">Reference</div><a href="config.html">setup.conf settings</a><a href="files.html">Files and logs</a><a href="trouble.html">Troubleshooting</a><a href="faq.html">FAQ</a></nav><div class="ver">Version 0.1.13</div></aside>
+<main class="page"><article>
+<div class="crumb">Running the server</div>
+<h1>The Add-ons panel</h1>
+<p>Everything LuckyStack adds to ISPConfig is collected in one menu group: System › Add-ons. The native ISPConfig items stay where they are. The group lives in a separate menu directory, so an ISPConfig update does not wipe it.</p>
+<h2 id="items">Menu items<a class="anchor" href="#items" aria-label="Link to this section">#</a></h2>
+<div class="tbl"><table><thead><tr><th scope="col">Item</th><th scope="col">What it has</th></tr></thead><tbody><tr><th scope="row">Server maintenance</th><td>Versions, checks, security fixes and mail reputation, updating item by item, rollback, the file change log and nginx build settings</td></tr><tr><th scope="row">Notifications</th><td>Email and Telegram, which events to send, quiet hours, a test message. More on the <a href="notify.html">Notifications and bot</a> page</td></tr><tr><th scope="row">Backup / Restore</th><td>The list of snapshots, a backup at the push of a button and restoring the part you pick: databases, configs, sites, mail. More on the <a href="backup.html">Backups</a> page</td></tr><tr><th scope="row">Firewall IP-rules</th><td>Which ports are open to which addresses. Replaces the native ISPConfig Firewall, where a port is opened only to all addresses at once</td></tr><tr><th scope="row">Firewall blocklist (ufw)</th><td>Block an address or a whole subnet, with a comment</td></tr><tr><th scope="row">Trusted IPs</th><td>Addresses that neither CrowdSec nor fail2ban bans: your office, your monitoring</td></tr><tr><th scope="row">CrowdSec</th><td>Who is banned right now, for what and from where, lifting a ban</td></tr><tr><th scope="row">Fail2ban</th><td>Jail status, the list of bans, unbanning</td></tr><tr><th scope="row">Node.js / Composer</th><td>Versions, updating Composer, checking site dependencies for known vulnerabilities</td></tr><tr><th scope="row">Vhost freeze</th><td>A checkbox in the site form: manual edits to the nginx config stay after ISPConfig regenerates the site</td></tr></tbody></table></div>
+<h2 id="maint">Server maintenance<a class="anchor" href="#maint" aria-label="Link to this section">#</a></h2>
+<p>The main page of the group. Tabs: Status, Update, File changes, Settings and Action log.</p>
+<p>Besides versions and checks, the Status tab has a Security fixes and mail reputation block. It shows the same as <code>luckyctl cve</code> and <code>luckyctl blacklist</code>, with explanations and a link to the Spamhaus request form. The block is refreshed together with the server check. The panel sends no separate alert about it, findings are reported by the daily monitor.</p>
+<figure class="shot"><img class="dark" src="../../img/maint-overview-dark.webp" alt="The Status tab: versions of LuckyStack, nginx, OpenSSL, PHP, MariaDB, ISPConfig and security checks with fix buttons" width="1600" height="1709" loading="lazy"><img class="light" src="../../img/maint-overview-light.webp" alt="The Status tab: versions of LuckyStack, nginx, OpenSSL, PHP, MariaDB, ISPConfig and security checks with fix buttons" width="1600" height="1709" loading="lazy"><figcaption>The Status tab: versions of LuckyStack, nginx, OpenSSL, PHP, MariaDB, ISPConfig and security checks with fix buttons</figcaption></figure>
+<figure class="shot"><img class="dark" src="../../img/maint-fixes-dark.webp" alt="The Security fixes and mail reputation block: nginx, OpenSSL, PHP and blacklists" width="1600" height="773" loading="lazy"><img class="light" src="../../img/maint-fixes-light.webp" alt="The Security fixes and mail reputation block: nginx, OpenSSL, PHP and blacklists" width="1600" height="773" loading="lazy"><figcaption>The Security fixes and mail reputation block: nginx, OpenSSL, PHP and blacklists</figcaption></figure>
+<p>The Security block has fix buttons next to the warnings:</p>
+<ul><li>&quot;Remove write-for-all&quot; takes write access for everyone off the files found in /etc, /usr/local and /var/www. The old permissions are saved in <code>/root/luckystack-backups</code> and can be restored from the console.</li><li>&quot;Jail: name&quot; is shown for every shell user without a jail and, after a confirmation, moves the user into a jail through ISPConfig. A user script that needs the whole system stops working in a jail, so check who the user is before pressing it.</li></ul>
+<p>On the Update tab you tick the update items, rollback and recent jobs are there too. Before updating nginx and ISPConfig the panel makes a backup.</p>
+<figure class="shot"><img class="dark" src="../../img/maint-update-dark.webp" alt="The Update tab: update items, nginx rollback and recent jobs" width="1600" height="1625" loading="lazy"><img class="light" src="../../img/maint-update-light.webp" alt="The Update tab: update items, nginx rollback and recent jobs" width="1600" height="1625" loading="lazy"><figcaption>The Update tab: update items, nginx rollback and recent jobs</figcaption></figure>
+<p>The File changes tab shows the last 20 installer steps and which config files each of them added, changed or removed. The full log and the history of one file are shown in the console with <code>luckyctl changes</code>.</p>
+<figure class="shot"><img class="dark" src="../../img/maint-changes-dark.webp" alt="The File changes tab: which config files each step changed" width="1600" height="697" loading="lazy"><img class="light" src="../../img/maint-changes-light.webp" alt="The File changes tab: which config files each step changed" width="1600" height="697" loading="lazy"><figcaption>The File changes tab: which config files each step changed</figcaption></figure>
+<p>On the Settings tab you change the nginx and OpenSSL branch, the build modules, hardening and the address for ISPConfig security emails. Saving only records the setting, it is applied on the next update. The Action log shows who did what, when and from which IP in all the panels of the group.</p>
+<p>The screenshots were taken on a test server with the Russian interface, names, domains and addresses are replaced with sample ones.</p>
+<h2 id="jobs">How the panel changes the server<a class="anchor" href="#jobs" aria-label="Link to this section">#</a></h2>
+<p>The ISPConfig panel does not run as root and does not change anything on the server itself. Pressing a button writes a job to a table. Within a minute a service script running as root picks it up and does only actions from its allow list.</p>
+<ul><li>Before running the installer, the script checks that the installer files are owned by root and nobody else can change them. Otherwise the job is rejected.</li><li>If the installer is already running, a second job does not start.</li><li>A backup is made before updating nginx or ISPConfig. If it fails, the update does not start.</li><li>Each job writes its own log, it is shown in the panel, the result arrives in notifications.</li></ul>
+<h2 id="freeze">Vhost freeze<a class="anchor" href="#freeze" aria-label="Link to this section">#</a></h2>
+<p>ISPConfig keeps the site config on its side and overwrites the file in <code>/etc/nginx/sites-available</code> every time the site is saved, manual edits are lost. With the Do not regenerate vhost checkbox your version of the config is put back after regeneration.</p>
+<p>Where it is: Sites › Website › Options › Do not regenerate vhost.</p>
+<p>If you change the PHP version of a frozen site, LuckyStack fixes the PHP-FPM address in your config, even if the connection changed from a socket to a port. If the address in the config was written by hand and does not look like the standard one, a warning appears in the panel and the config stays as it is.</p>
+
+<div class="pn"><a href="luckyctl.html"><small>Back</small>The luckyctl command</a><a class="next" href="updates.html"><small>Next</small>Updates</a></div>
+</article>
+<nav class="toc"><div class="group">On this page</div><a href="#items">Menu items</a><a href="#maint">Server maintenance</a><a href="#jobs">How the panel changes the server</a><a href="#freeze">Vhost freeze</a></nav>
+</main>
+<dialog class="search"><form method="dialog"><input type="search" placeholder="What to find" autocomplete="off" aria-label="Search the documentation"><button aria-label="Close">Esc</button></form><div class="hits"></div></dialog>
+<script src="search.js" defer></script>
+<script src="../../docs/app.js" defer></script>
+</body>
+</html>

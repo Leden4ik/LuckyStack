@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Уведомления и бот · LuckyStack</title>
+<meta name="description" content="Сервер сам сообщает о том, что требует внимания. Каналы: почта и Telegram, можно оба. Настраивается в панели: System › Дополнения › Уведомления. Панель Уведомле">
+<link rel="alternate" hreflang="en" href="../en/docs/notify.html">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem('ls-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}})()</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../docs/style.css">
+</head>
+<body data-copy="Копировать" data-copied="Готово" data-none="Ничего не нашлось">
+<header class="top">
+<button type="button" class="burger" aria-label="Разделы" aria-expanded="false"><span></span></button>
+<a class="brand" href="../" aria-label="LuckyStack, главная"><svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="var(--line)" stroke-width="1.5"/><ellipse cx="17" cy="17" rx="15" ry="6" fill="none" stroke="var(--cool)" stroke-width="1.3" transform="rotate(-24 17 17)"/><circle cx="17" cy="17" r="5" fill="var(--acc)"/><circle cx="29.5" cy="11.2" r="2" fill="var(--fg)"/></svg>LuckyStack</a>
+<nav class="topnav"><a href="quickstart.html">Быстрый старт</a><a href="luckyctl.html">Команда luckyctl</a><a href="panel.html">Панель Дополнения</a><a href="faq.html">Вопросы</a><a href="https://github.com/Leden4ik/LuckyStack">GitHub</a></nav>
+<button type="button" class="find"><span>Поиск</span><kbd>Ctrl K</kbd></button>
+<a class="lang" href="../en/docs/notify.html" hreflang="en" lang="en">English</a>
+<button type="button" class="theme" aria-label="Светлая или тёмная тема"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="shade"></div>
+<aside class="side"><nav><div class="group">Начало</div><a href="index.html">Что такое LuckyStack</a><a href="quickstart.html">Быстрый старт</a><a href="requirements.html">Требования</a><div class="group">Установка</div><a href="wizard.html">Мастер установки</a><a href="stages.html">Этапы</a><a href="unattended.html">Установка без вопросов</a><a href="apache.html">Apache</a><div class="group">Работа с сервером</div><a href="luckyctl.html">Команда luckyctl</a><a href="panel.html">Панель Дополнения</a><a href="updates.html">Обновления</a><a href="rollback.html">Откат</a><div class="group">Защита и данные</div><a href="security.html">Безопасность</a><a href="backup.html">Бэкапы</a><a href="notify.html" class="on" aria-current="page">Уведомления и бот</a><div class="group">Справочник</div><a href="config.html">Настройки setup.conf</a><a href="files.html">Файлы и журналы</a><a href="trouble.html">Решение проблем</a><a href="faq.html">Вопросы</a></nav><div class="ver">Версия 0.1.13</div></aside>
+<main class="page"><article>
+<div class="crumb">Защита и данные</div>
+<h1>Уведомления и бот</h1>
+<p>Сервер сам сообщает о том, что требует внимания. Каналы: почта и Telegram, можно оба. Настраивается в панели: System › Дополнения › Уведомления.</p>
+<figure class="shot"><img class="dark" src="../img/notify-dark.webp" alt="Панель Уведомления: каналы, события, тихие часы и пороги проверки" width="1600" height="1828" loading="lazy"><img class="light" src="../img/notify-light.webp" alt="Панель Уведомления: каналы, события, тихие часы и пороги проверки" width="1600" height="1828" loading="lazy"><figcaption>Панель Уведомления: каналы, события, тихие часы и пороги проверки</figcaption></figure>
+<h2 id="events">События<a class="anchor" href="#events" aria-label="Ссылка на раздел">#</a></h2>
+<div class="tbl"><table><thead><tr><th scope="col">Событие</th><th scope="col">Когда приходит</th></tr></thead><tbody><tr><th scope="row">monitor</th><td>Новая проблема при проверке здоровья, кончается диск, скоро истекает сертификат, давно не было бэкапа, закончилось задание из панели. Раз в день в 08:00: вышли исправления безопасности для nginx, OpenSSL или PHP, IP сервера или почтовый домен попал в чёрный список</td></tr><tr><th scope="row">backup</th><td>Бэкап не удался</td></tr><tr><th scope="row">malware</th><td>Сканер нашёл подозрительный файл</td></tr><tr><th scope="row">login</th><td>Вход в панель или по SSH. По умолчанию только с адреса, с которого не входили 180 дней</td></tr><tr><th scope="row">digest</th><td>Ежедневная сводка в 08:00, даже если всё в порядке</td></tr></tbody></table></div>
+<p>О новой проблеме сообщение приходит один раз, а не при каждой проверке. В тихие часы, например с 23:00 до 08:00, сообщения в Telegram приходят без звука, кроме критичных: сбой бэкапа, находка антивируса.</p>
+<p>Сообщения приходят на языке сервера, выбранном в мастере. В панели уведомлений язык меняется отдельно: поле Язык уведомлений, русский или английский. Бот в Telegram отвечает на том же языке.</p>
+<h2 id="bot">Бот в Telegram<a class="anchor" href="#bot" aria-label="Ссылка на раздел">#</a></h2>
+<p>Боту можно писать команды. Отвечает он только чатам из списка в настройках. Действия, которые что-то меняют, подтверждаются кнопкой под сообщением, и каждое попадает в журнал панели.</p>
+<div class="tbl"><table><thead><tr><th scope="col">Команда</th><th scope="col">Что делает</th></tr></thead><tbody><tr><th scope="row">/status</th><td>Нагрузка, диск, память, какие службы не работают, когда был последний бэкап</td></tr><tr><th scope="row">/bans</th><td>Кто сейчас забанен в CrowdSec и fail2ban</td></tr><tr><th scope="row">/check 203.0.113.5</th><td>Где забанен адрес и за что</td></tr><tr><th scope="row">/unban 203.0.113.5</th><td>Снять бан с адреса</td></tr><tr><th scope="row">/allow 203.0.113.5 4</th><td>Добавить адрес в доверенные на 4 часа. Без числа на сутки, 0 навсегда</td></tr><tr><th scope="row">/backup</th><td>Сделать бэкап сейчас</td></tr><tr><th scope="row">/help</th><td>Список команд</td></tr></tbody></table></div>
+<p>Пример ответа на /status, цифры условные:</p>
+<div class="code term"><pre><code>Сервер server.example.com
+Аптайм: 1 д 15 ч, нагрузка: 0.21 0.18 0.15
+Диск /: 43%, память: 2310 из 3915 МБ
+Службы: все работают
+Бэкап: последний 0 дн. назад (2026-11-07 03:30)
+Перезагрузка: не нужна</code></pre></div>
+
+<div class="pn"><a href="backup.html"><small>Назад</small>Бэкапы</a><a class="next" href="config.html"><small>Дальше</small>Настройки setup.conf</a></div>
+</article>
+<nav class="toc"><div class="group">На этой странице</div><a href="#events">События</a><a href="#bot">Бот в Telegram</a></nav>
+</main>
+<dialog class="search"><form method="dialog"><input type="search" placeholder="Что найти" autocomplete="off" aria-label="Поиск по документации"><button aria-label="Закрыть">Esc</button></form><div class="hits"></div></dialog>
+<script src="search.js" defer></script>
+<script src="../docs/app.js" defer></script>
+</body>
+</html>

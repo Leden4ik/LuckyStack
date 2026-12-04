@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Backups · LuckyStack</title>
+<meta name="description" content="Every night a snapshot is taken: a dump of all databases, /etc and the ISPConfig configs. Optionally the snapshot includes sites and mail. Old snapshots are del">
+<link rel="alternate" hreflang="ru" href="../../docs/backup.html">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem('ls-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}})()</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../docs/style.css">
+</head>
+<body data-copy="Copy" data-copied="Copied" data-none="Nothing found">
+<header class="top">
+<button type="button" class="burger" aria-label="Sections" aria-expanded="false"><span></span></button>
+<a class="brand" href="../../en/" aria-label="LuckyStack, home page"><svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="var(--line)" stroke-width="1.5"/><ellipse cx="17" cy="17" rx="15" ry="6" fill="none" stroke="var(--cool)" stroke-width="1.3" transform="rotate(-24 17 17)"/><circle cx="17" cy="17" r="5" fill="var(--acc)"/><circle cx="29.5" cy="11.2" r="2" fill="var(--fg)"/></svg>LuckyStack</a>
+<nav class="topnav"><a href="quickstart.html">Quick start</a><a href="luckyctl.html">The luckyctl command</a><a href="panel.html">The Add-ons panel</a><a href="faq.html">FAQ</a><a href="https://github.com/Leden4ik/LuckyStack">GitHub</a></nav>
+<button type="button" class="find"><span>Search</span><kbd>Ctrl K</kbd></button>
+<a class="lang" href="../../docs/backup.html" hreflang="ru" lang="ru">Русский</a>
+<button type="button" class="theme" aria-label="Light or dark theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="shade"></div>
+<aside class="side"><nav><div class="group">Getting started</div><a href="index.html">What LuckyStack is</a><a href="quickstart.html">Quick start</a><a href="requirements.html">Requirements</a><div class="group">Installation</div><a href="wizard.html">Setup wizard</a><a href="stages.html">Stages</a><a href="unattended.html">Unattended install</a><a href="apache.html">Apache</a><div class="group">Running the server</div><a href="luckyctl.html">The luckyctl command</a><a href="panel.html">The Add-ons panel</a><a href="updates.html">Updates</a><a href="rollback.html">Rollback</a><div class="group">Security and data</div><a href="security.html">Security</a><a href="backup.html" class="on" aria-current="page">Backups</a><a href="notify.html">Notifications and bot</a><div class="group">Reference</div><a href="config.html">setup.conf settings</a><a href="files.html">Files and logs</a><a href="trouble.html">Troubleshooting</a><a href="faq.html">FAQ</a></nav><div class="ver">Version 0.1.13</div></aside>
+<main class="page"><article>
+<div class="crumb">Security and data</div>
+<h1>Backups</h1>
+<p>Every night a snapshot is taken: a dump of all databases, <code>/etc</code> and the ISPConfig configs. Optionally the snapshot includes sites and mail. Old snapshots are deleted by age, the last three always stay.</p>
+<h2 id="settings">Settings<a class="anchor" href="#settings" aria-label="Link to this section">#</a></h2>
+<div class="tbl"><table><thead><tr><th scope="col">Setting</th><th scope="col">Default</th><th scope="col">Notes</th></tr></thead><tbody><tr><th scope="row">BACKUP_DIR</th><td>/var/backups/server</td><td>A separate directory. System directories, /var/www and /var/vmail cannot be chosen, this protects against accidental deletion</td></tr><tr><th scope="row">BACKUP_TIME</th><td>03:30</td><td>Start time</td></tr><tr><th scope="row">BACKUP_RETENTION_DAYS</th><td>7</td><td>How many days to keep</td></tr><tr><th scope="row">BACKUP_INCLUDE_WWW</th><td>n</td><td>Include site files</td></tr><tr><th scope="row">BACKUP_INCLUDE_MAIL</th><td>n</td><td>Include mailboxes. The wizard offers to turn it on</td></tr><tr><th scope="row">ISPC_SITE_BACKUPS</th><td>asks</td><td>Daily site backups by ISPConfig itself (Sites › site › Backup). Asked during an update, the default answer is no. If turned off on purpose (n), the check shows it as a note</td></tr><tr><th scope="row">BACKUP_REMOTE_TYPE</th><td>none</td><td>A copy on another server: rsync over SSH or rclone to S3, B2 and SFTP</td></tr></tbody></table></div>
+<h2 id="commands">Commands<a class="anchor" href="#commands" aria-label="Link to this section">#</a></h2>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>luckyctl backup                     # take a snapshot now
+luckyctl backup list                # list snapshots
+luckyctl restore                    # pick a snapshot and what to restore</code></pre></div>
+<p>The backup is made by the <code>/usr/local/sbin/server-backup.sh</code> script. It works without LuckyStack too, so a snapshot can be restored on a new server.</p>
+<h2 id="restore">Restoring<a class="anchor" href="#restore" aria-label="Link to this section">#</a></h2>
+<p>By default only databases from the latest snapshot are restored. Everything else is chosen explicitly:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>server-backup.sh --restore 20261107-033000 --db --etc
+server-backup.sh --restore --all --yes</code></pre></div>
+<div class="call warn"><p>Restoring overwrites the current data. Take a fresh snapshot before it, in case the wrong one is picked.</p></div>
+<p>Site files are restored together with the protection ISPConfig puts on their directories, there is no need to remove it by hand.</p>
+<figure class="shot"><img class="dark" src="../../img/backup-dark.webp" alt="The Backup / Restore panel: schedule, a copy on another server and restoring from the list of snapshots" width="1600" height="1903" loading="lazy"><img class="light" src="../../img/backup-light.webp" alt="The Backup / Restore panel: schedule, a copy on another server and restoring from the list of snapshots" width="1600" height="1903" loading="lazy"><figcaption>The Backup / Restore panel: schedule, a copy on another server and restoring from the list of snapshots</figcaption></figure>
+<h2 id="next">Coming next<a class="anchor" href="#next" aria-label="Link to this section">#</a></h2>
+<p>A copy on a second server in append-only mode: the server adds new snapshots but cannot delete or rewrite old ones. Then even a compromised server cannot destroy its own backups.</p>
+
+<div class="pn"><a href="security.html"><small>Back</small>Security</a><a class="next" href="notify.html"><small>Next</small>Notifications and bot</a></div>
+</article>
+<nav class="toc"><div class="group">On this page</div><a href="#settings">Settings</a><a href="#commands">Commands</a><a href="#restore">Restoring</a><a href="#next">Coming next</a></nav>
+</main>
+<dialog class="search"><form method="dialog"><input type="search" placeholder="What to find" autocomplete="off" aria-label="Search the documentation"><button aria-label="Close">Esc</button></form><div class="hits"></div></dialog>
+<script src="search.js" defer></script>
+<script src="../../docs/app.js" defer></script>
+</body>
+</html>

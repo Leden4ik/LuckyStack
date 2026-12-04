@@ -26,8 +26,8 @@
 <meta property="og:image:alt" content="LuckyStack and the server maintenance panel in ISPConfig">
 <meta name="twitter:card" content="summary_large_image">
 <script>
-// old links to documentation sections (/#cli) now go to docs.html#cli
-(function () { var h = location.hash.slice(1); if (h && /^[a-z][a-z0-9-]*$/.test(h) && !document.getElementById(h) && ['intro','quickstart','requirements','wizard','stages','unattended','cli','panel','updates','rollback','security','backup','notify','config','files','trouble','faq','roadmap'].indexOf(h) >= 0) location.replace('docs.html#' + h); })();
+// old links to documentation sections (/#cli) go to the pages in docs/
+(function () { var m = {"intro":"index.html","quickstart":"quickstart.html","requirements":"requirements.html","wizard":"wizard.html","stages":"stages.html","unattended":"unattended.html","apache":"apache.html","cli":"luckyctl.html","cli-status":"luckyctl.html#status","cli-check":"luckyctl.html#check","cli-cve":"luckyctl.html#cve","cli-sites":"luckyctl.html#sites","cli-changes":"luckyctl.html#changes","panel":"panel.html","panel-maint":"panel.html#maint","freeze":"panel.html#freeze","updates":"updates.html","update-sitecheck":"updates.html#sitecheck","self-update":"updates.html#self-update","rollback":"rollback.html","security":"security.html","backup":"backup.html","notify":"notify.html","config":"config.html","files":"files.html","trouble":"trouble.html","faq":"faq.html","roadmap":"backup.html#next"}; var h = location.hash.slice(1); if (h && !document.getElementById(h) && m[h]) location.replace('docs/' + m[h]); })();
 try { var t = localStorage.getItem('ls-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -212,7 +212,7 @@ dialog.viewer button { position: fixed; top: 14px; right: 18px; font: 600 .8rem/
     <b>LuckyStack</b>
   </a>
   <nav class="top-right">
-    <a class="pill" href="docs.html">Docs</a>
+    <a class="pill" href="docs/">Docs</a>
     <a class="pill gh" href="https://github.com/Leden4ik/LuckyStack">GitHub</a>
     <a class="pill lang" href="../" hreflang="ru" lang="ru" title="Русская версия">RU</a>
     <button class="switch tbtn" id="theme" type="button" aria-label="Switch theme"><svg class="i-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg><svg class="i-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5 8.6 8.6 0 1 0 20.5 14.6Z"/></svg></button>
@@ -233,8 +233,8 @@ dialog.viewer button { position: fixed; top: 14px; right: 18px; font: 600 .8rem/
         <p class="note">The command downloads the latest release, checks its signature and starts the wizard. If the signature doesn't match, nothing gets installed. You need a clean Debian 12 or 13, or Ubuntu 22.04 or newer, with at least 2 GB of RAM.</p>
       </div>
       <div class="actions">
-        <a class="btn main" href="docs.html#quickstart">Quick start</a>
-        <a class="btn" href="docs.html">Docs</a>
+        <a class="btn main" href="docs/quickstart.html">Quick start</a>
+        <a class="btn" href="docs/">Docs</a>
         <a class="btn" href="https://github.com/Leden4ik/LuckyStack/releases">Releases</a>
       </div>
     </div>
@@ -329,7 +329,7 @@ dialog.viewer button { position: fixed; top: 14px; right: 18px; font: 600 .8rem/
 
 <footer>
   <span>LuckyStack, MIT license</span>
-  <span><a href="docs.html">Docs</a> · <a href="https://github.com/Leden4ik/LuckyStack">GitHub</a> · <a href="https://github.com/Leden4ik/LuckyStack/blob/main/CHANGELOG.md">Changelog</a></span>
+  <span><a href="docs/">Docs</a> · <a href="https://github.com/Leden4ik/LuckyStack">GitHub</a> · <a href="https://github.com/Leden4ik/LuckyStack/blob/main/CHANGELOG.md">Changelog</a></span>
 </footer>
 </div>
 

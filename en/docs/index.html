@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What LuckyStack is · LuckyStack</title>
+<meta name="description" content="LuckyStack installs a web and mail server on nginx, PHP and ISPConfig on a clean Debian or Ubuntu. The installation runs through a wizard, after that the server">
+<link rel="alternate" hreflang="ru" href="../../docs/index.html">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem('ls-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}})()</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../docs/style.css">
+</head>
+<body data-copy="Copy" data-copied="Copied" data-none="Nothing found">
+<header class="top">
+<button type="button" class="burger" aria-label="Sections" aria-expanded="false"><span></span></button>
+<a class="brand" href="../../en/" aria-label="LuckyStack, home page"><svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="var(--line)" stroke-width="1.5"/><ellipse cx="17" cy="17" rx="15" ry="6" fill="none" stroke="var(--cool)" stroke-width="1.3" transform="rotate(-24 17 17)"/><circle cx="17" cy="17" r="5" fill="var(--acc)"/><circle cx="29.5" cy="11.2" r="2" fill="var(--fg)"/></svg>LuckyStack</a>
+<nav class="topnav"><a href="quickstart.html">Quick start</a><a href="luckyctl.html">The luckyctl command</a><a href="panel.html">The Add-ons panel</a><a href="faq.html">FAQ</a><a href="https://github.com/Leden4ik/LuckyStack">GitHub</a></nav>
+<button type="button" class="find"><span>Search</span><kbd>Ctrl K</kbd></button>
+<a class="lang" href="../../docs/index.html" hreflang="ru" lang="ru">Русский</a>
+<button type="button" class="theme" aria-label="Light or dark theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="shade"></div>
+<aside class="side"><nav><div class="group">Getting started</div><a href="index.html" class="on" aria-current="page">What LuckyStack is</a><a href="quickstart.html">Quick start</a><a href="requirements.html">Requirements</a><div class="group">Installation</div><a href="wizard.html">Setup wizard</a><a href="stages.html">Stages</a><a href="unattended.html">Unattended install</a><a href="apache.html">Apache</a><div class="group">Running the server</div><a href="luckyctl.html">The luckyctl command</a><a href="panel.html">The Add-ons panel</a><a href="updates.html">Updates</a><a href="rollback.html">Rollback</a><div class="group">Security and data</div><a href="security.html">Security</a><a href="backup.html">Backups</a><a href="notify.html">Notifications and bot</a><div class="group">Reference</div><a href="config.html">setup.conf settings</a><a href="files.html">Files and logs</a><a href="trouble.html">Troubleshooting</a><a href="faq.html">FAQ</a></nav><div class="ver">Version 0.1.13</div></aside>
+<main class="page"><article>
+<div class="crumb">Getting started</div>
+<h1>What LuckyStack is</h1>
+<p>LuckyStack installs a web and mail server on nginx, PHP and ISPConfig on a clean Debian or Ubuntu. The installation runs through a wizard, after that the server is maintained from the ISPConfig panel or with the <code>luckyctl</code> command.</p>
+<p>Install on a clean server, as root:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>curl -fsSL https://raw.githubusercontent.com/Leden4ik/LuckyStack/main/get.sh | sudo bash</code></pre></div>
+<p>Source code and releases: <a href="https://github.com/Leden4ik/LuckyStack">github.com/Leden4ik/LuckyStack</a>.</p>
+<h2 id="what-luckystack-does">What LuckyStack does<a class="anchor" href="#what-luckystack-does" aria-label="Link to this section">#</a></h2>
+<p>After ISPConfig is installed by the usual guide, nginx comes from packages without HTTP/3 and Brotli, the firewall is not set up, there is no backup, and a panel update overwrites manual edits in its files. LuckyStack:</p>
+<ul><li>builds nginx from source with HTTP/3, Brotli and zstd, or installs Apache from packages;</li><li>installs several PHP versions, MariaDB, Redis and mail with spam filtering;</li><li>turns on the firewall, CrowdSec, fail2ban and hardening of SSH, the kernel and PHP;</li><li>makes a daily backup and sends notifications by email and to Telegram;</li><li>adds an Add-ons menu group to ISPConfig: versions, checks, updates, rollback, backups, bans and notifications;</li><li>applies its changes again after an ISPConfig update, and rolls back nginx and Roundcube with one command.</li></ul>
+<h2 id="what-you-get-on-the-server">What you get on the server<a class="anchor" href="#what-you-get-on-the-server" aria-label="Link to this section">#</a></h2>
+<div class="tbl"><table><thead><tr><th scope="col">Part</th><th scope="col">What is installed</th><th scope="col">Source</th></tr></thead><tbody><tr><th scope="row">Web server</th><td>nginx with HTTP/3, Brotli, zstd and OpenSSL 3.5 LTS. Or Apache from packages with the ModSecurity WAF for sites with <code>.htaccess</code></td><td>built from source or apt</td></tr><tr><th scope="row">PHP</th><td>Several FPM versions at once, from 7.4 to 8.6, the version is chosen per site</td><td>Sury</td></tr><tr><th scope="row">Databases</th><td>MariaDB latest LTS, Redis. PostgreSQL optionally</td><td>mariadb.org</td></tr><tr><th scope="row">Mail</th><td>Postfix and Dovecot, Rspamd and ClamAV, Roundcube webmail, DKIM, SPF and DMARC</td><td>apt and roundcube.net</td></tr><tr><th scope="row">Panel</th><td>ISPConfig 3.3 and the Add-ons group of 10 menu items</td><td>ispconfig.org</td></tr><tr><th scope="row">Protection</th><td>CrowdSec with ufw, fail2ban, hardening of SSH, the kernel and PHP, malware scanning</td><td>apt</td></tr><tr><th scope="row">Certificates</th><td>Let's Encrypt for sites, the panel and mail, renewed automatically</td><td>acme.sh</td></tr><tr><th scope="row">Maintenance</th><td>Daily backup, notifications by email and Telegram, checks of server health, security fixes and mail reputation, a log of file changes</td><td>own scripts</td></tr></tbody></table></div>
+<h2 id="how-it-is-tested">How it is tested<a class="anchor" href="#how-it-is-tested" aria-label="Link to this section">#</a></h2>
+<p>Every change is installed on a test server first. On every code push GitHub checks the scripts with ShellCheck, runs the tests, checks the PHP syntax of the panels and looks for passwords that got in by accident. Before a release, end-to-end tests create a client on the test server with a site, a database, a mailbox and a DNS zone, and check the site, mail, DNS, backup with restore, and notifications. A release is built by a script from code that passed the checks, and signed.</p>
+<h2 id="language">Language<a class="anchor" href="#language" aria-label="Link to this section">#</a></h2>
+<p>The console and notifications speak Russian or English, the language is chosen in the wizard. The terminal examples on these pages come from a server with the Russian interface.</p>
+
+<div class="pn"><span></span><a class="next" href="quickstart.html"><small>Next</small>Quick start</a></div>
+</article>
+<nav class="toc"><div class="group">On this page</div><a href="#what-luckystack-does">What LuckyStack does</a><a href="#what-you-get-on-the-server">What you get on the server</a><a href="#how-it-is-tested">How it is tested</a><a href="#language">Language</a></nav>
+</main>
+<dialog class="search"><form method="dialog"><input type="search" placeholder="What to find" autocomplete="off" aria-label="Search the documentation"><button aria-label="Close">Esc</button></form><div class="hits"></div></dialog>
+<script src="search.js" defer></script>
+<script src="../../docs/app.js" defer></script>
+</body>
+</html>

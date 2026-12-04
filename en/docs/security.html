@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Security · LuckyStack</title>
+<meta name="description" content="What LuckyStack turns on during installation, part by part.">
+<link rel="alternate" hreflang="ru" href="../../docs/security.html">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem('ls-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}})()</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../../docs/style.css">
+</head>
+<body data-copy="Copy" data-copied="Copied" data-none="Nothing found">
+<header class="top">
+<button type="button" class="burger" aria-label="Sections" aria-expanded="false"><span></span></button>
+<a class="brand" href="../../en/" aria-label="LuckyStack, home page"><svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="var(--line)" stroke-width="1.5"/><ellipse cx="17" cy="17" rx="15" ry="6" fill="none" stroke="var(--cool)" stroke-width="1.3" transform="rotate(-24 17 17)"/><circle cx="17" cy="17" r="5" fill="var(--acc)"/><circle cx="29.5" cy="11.2" r="2" fill="var(--fg)"/></svg>LuckyStack</a>
+<nav class="topnav"><a href="quickstart.html">Quick start</a><a href="luckyctl.html">The luckyctl command</a><a href="panel.html">The Add-ons panel</a><a href="faq.html">FAQ</a><a href="https://github.com/Leden4ik/LuckyStack">GitHub</a></nav>
+<button type="button" class="find"><span>Search</span><kbd>Ctrl K</kbd></button>
+<a class="lang" href="../../docs/security.html" hreflang="ru" lang="ru">Русский</a>
+<button type="button" class="theme" aria-label="Light or dark theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="shade"></div>
+<aside class="side"><nav><div class="group">Getting started</div><a href="index.html">What LuckyStack is</a><a href="quickstart.html">Quick start</a><a href="requirements.html">Requirements</a><div class="group">Installation</div><a href="wizard.html">Setup wizard</a><a href="stages.html">Stages</a><a href="unattended.html">Unattended install</a><a href="apache.html">Apache</a><div class="group">Running the server</div><a href="luckyctl.html">The luckyctl command</a><a href="panel.html">The Add-ons panel</a><a href="updates.html">Updates</a><a href="rollback.html">Rollback</a><div class="group">Security and data</div><a href="security.html" class="on" aria-current="page">Security</a><a href="backup.html">Backups</a><a href="notify.html">Notifications and bot</a><div class="group">Reference</div><a href="config.html">setup.conf settings</a><a href="files.html">Files and logs</a><a href="trouble.html">Troubleshooting</a><a href="faq.html">FAQ</a></nav><div class="ver">Version 0.1.13</div></aside>
+<main class="page"><article>
+<div class="crumb">Security and data</div>
+<h1>Security</h1>
+<p>What LuckyStack turns on during installation, part by part.</p>
+<h2 id="firewall">Network and firewall<a class="anchor" href="#firewall" aria-label="Link to this section">#</a></h2>
+<ul><li>ufw closes all ports except the ones the selected services need. SSH and the panel can be opened only to your own IPs.</li><li>CrowdSec reads web server, SSH and mail logs, bans password brute force and scanners and gets a shared list of attackers.</li><li>On Apache there is an optional ModSecurity WAF with the OWASP CRS rules, see <a href="apache.html#waf">Apache</a>.</li><li>fail2ban watches SSH, mail, FTP, the ISPConfig panel, Roundcube and MariaDB logins.</li><li>Addresses from the Trusted IPs list are not banned, so you do not lock yourself out by accident.</li><li>Changes to SSH and the firewall roll back on their own if you do not confirm within a few minutes that you still have access to the server.</li></ul>
+<figure class="shot"><img class="dark" src="../../img/crowdsec-dark.webp" alt="The CrowdSec panel: banned addresses with country, network, reason and a button to lift the ban" width="1600" height="1078" loading="lazy"><img class="light" src="../../img/crowdsec-light.webp" alt="The CrowdSec panel: banned addresses with country, network, reason and a button to lift the ban" width="1600" height="1078" loading="lazy"><figcaption>The CrowdSec panel: banned addresses with country, network, reason and a button to lift the ban</figcaption></figure>
+<figure class="shot"><img class="dark" src="../../img/trusted-dark.webp" alt="Trusted IPs: addresses that CrowdSec and fail2ban do not ban" width="1600" height="933" loading="lazy"><img class="light" src="../../img/trusted-light.webp" alt="Trusted IPs: addresses that CrowdSec and fail2ban do not ban" width="1600" height="933" loading="lazy"><figcaption>Trusted IPs: addresses that CrowdSec and fail2ban do not ban</figcaption></figure>
+<figure class="shot"><img class="dark" src="../../img/fail2ban-dark.webp" alt="The Fail2ban panel: jail status, unbanning and manually banning an address" width="1600" height="964" loading="lazy"><img class="light" src="../../img/fail2ban-light.webp" alt="The Fail2ban panel: jail status, unbanning and manually banning an address" width="1600" height="964" loading="lazy"><figcaption>The Fail2ban panel: jail status, unbanning and manually banning an address</figcaption></figure>
+<h2 id="access">Access<a class="anchor" href="#access" aria-label="Link to this section">#</a></h2>
+<ul><li>The panel opens only by the server name. A request by IP gets an empty response, so scanners do not see that ISPConfig is on the server.</li><li>On port 443, a connection by IP or by a foreign name is dropped before the certificate, so the certificate does not reveal which sites are on the server. On Apache, instead of dropping it, the server answers 403 with its own certificate.</li><li>On port 80 by IP the server serves, as chosen, its start page, a redirect to its name or an empty response.</li><li>SSH: a custom port, no port or agent forwarding, optionally key-only login.</li><li>Mail and FTP accept a password only over TLS.</li></ul>
+<h2 id="php">PHP and sites<a class="anchor" href="#php" aria-label="Link to this section">#</a></h2>
+<ul><li>The PHP version is not shown in headers, session cookies are not accessible from JavaScript.</li><li>Each site has its own OPcache, one site cannot read another site's code from the cache.</li><li>ISPConfig shell users are locked in a jail. If a user has no jail, the check in the panel says so and moves the user into a jail with a button.</li><li>World-writable site files are found during the check and fixed with a button, the old permissions can be brought back.</li><li>Once a day sites are scanned for malicious code, an email is sent when something is found.</li></ul>
+<h2 id="kernel">Kernel and services<a class="anchor" href="#kernel" aria-label="Link to this section">#</a></h2>
+<ul><li>sysctl: protection against route spoofing, SYN flood and kernel address leaks.</li><li>Short nginx and Apache timeouts against slow attacks: 15 seconds for headers, 60 for the body and sending.</li><li>Optional systemd restrictions for nginx and MariaDB: a read-only system, a separate /tmp, no extra kernel privileges. With them the <code>systemd-analyze security</code> score is 4.9 for nginx and 5.7 for MariaDB, lower means stricter. If a service does not start with the restrictions, they are removed on their own.</li><li>Encryption: TLS 1.2 and 1.3, X25519MLKEM768 key exchange, resistant to quantum computers, when the browser supports it.</li></ul>
+<h2 id="fixes">Fixes and mail reputation<a class="anchor" href="#fixes" aria-label="Link to this section">#</a></h2>
+<ul><li>Once a day the server checks nginx against the nginx.org vulnerability list, OpenSSL in the nginx build against the latest release of its branch, PHP against the package repository and php.net. If a fix is out, a notification with the update command is sent.</li><li>PHP versions without support show up in the check.</li><li>The same check looks at whether the IP has a PTR reverse record and whether the IP or mail domains are on blacklists. Without PTR and when listed, mail goes to spam or does not arrive.</li><li>When nginx is built, the nginx, OpenSSL and PCRE2 sources are checked against their authors' signatures, other archives against a checksum, modules come from a pinned commit. If anything does not match, the build stops and the running nginx stays as it was.</li><li>LuckyStack releases are signed, installation and self-update only install what passed the signature check.</li></ul>
+<div class="call warn"><p>LuckyStack does not turn on two-factor login to the panel, each administrator turns it on: Tools › User Settings. Without it the panel password stays the only protection of all sites.</p></div>
+
+<div class="pn"><a href="rollback.html"><small>Back</small>Rollback</a><a class="next" href="backup.html"><small>Next</small>Backups</a></div>
+</article>
+<nav class="toc"><div class="group">On this page</div><a href="#firewall">Network and firewall</a><a href="#access">Access</a><a href="#php">PHP and sites</a><a href="#kernel">Kernel and services</a><a href="#fixes">Fixes and mail reputation</a></nav>
+</main>
+<dialog class="search"><form method="dialog"><input type="search" placeholder="What to find" autocomplete="off" aria-label="Search the documentation"><button aria-label="Close">Esc</button></form><div class="hits"></div></dialog>
+<script src="search.js" defer></script>
+<script src="../../docs/app.js" defer></script>
+</body>
+</html>
