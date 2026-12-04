@@ -88,11 +88,23 @@ ui_box_top() {
 	inner=$((w - 2))
 	UI_BOX_INNER=$inner
 	if [[ -n "$title" ]]; then
-		local tlen rest
+		local tlen rest more="" cut="" wd
+		local -a tw
 		tlen=$(ui_vislen " $title ")
+		# заголовок шире рамки: что не влезло, идёт первой строкой внутри, иначе угол съедет
+		if ((tlen + 3 > inner)); then
+			read -ra tw <<<"$title"
+			for wd in "${tw[@]}"; do
+				(($(ui_vislen " $cut $wd ") + 3 > inner)) && break
+				cut+="${cut:+ }$wd"
+			done
+			more="${title:${#cut}}"; more="${more# }"; title="$cut"
+			tlen=$(ui_vislen " $title ")
+		fi
 		rest=$((inner - tlen - 1))
 		((rest < 0)) && rest=0
 		echo -e "${UI_C}┌─${UI_NC}${UI_BOLD} ${title} ${UI_NC}${UI_C}$(ui_repeat '─' "$rest")┐${UI_NC}"
+		[[ -z "$more" ]] || ui_box_line "${UI_BOLD}${more}${UI_NC}"
 	else
 		echo -e "${UI_C}┌$(ui_repeat '─' "$inner")┐${UI_NC}"
 	fi
@@ -102,7 +114,7 @@ ui_box_line() {
 	# Длинную строку в терминале переносим по словам. Не в терминале (панель ISPConfig читает
 	# вывод построчно, монитор, файл) строка остаётся целой: перенос там разорвал бы пункт.
 	# UI_WRAP=1 — переносить всегда, 0 — никогда.
-	if (($(ui_vislen "$text") > inner - 1)) && [[ "${UI_WRAP:-auto}" == 1 || ( "${UI_WRAP:-auto}" == auto && -t 1 ) ]]; then
+	if (($(ui_vislen "$text") > inner - 2)) && [[ "${UI_WRAP:-auto}" == 1 || ( "${UI_WRAP:-auto}" == auto && -t 1 ) ]]; then
 		_ui_box_wrap "$text" "$inner"
 		return 0
 	fi
@@ -115,19 +127,23 @@ _ui_box_row() {
 	echo -e "${UI_C}│${UI_NC} ${1}$(ui_repeat ' ' "$pad")${UI_C}│${UI_NC}"
 }
 
-# Перенос по словам. Продолжение выравнивается по тексту после значка («  ! текст» →
-# продолжение с 4 пробелов), чтобы было видно, что это тот же пункт.
+# Перенос по словам. Продолжение выравнивается по тексту пункта: после «! », «12) »,
+# «3) [x] », чтобы было видно, что это тот же пункт.
 _ui_box_wrap() {
-	local text="$1" inner="$2" width=$(($2 - 1)) plain lead ind w wl line llen started=0
+	local text="$1" inner="$2" width=$(($2 - 2)) plain lead ind w wl line llen started=0 pend=""
+	local re='^( *([0-9]+\)|[^ ]) (\[[x ]\] )?)'
 	local -a words
 	plain="$(printf '%s' "$text" | sed -E $'s/(\033|\\\\033|\\\\e)\\[[0-9;]*m//g')"
 	lead="${plain%%[! ]*}"
 	ind="$lead"
-	[[ "${plain:${#lead}:2}" =~ ^[^\ ]\ $ ]] && ind+="  "
+	[[ "$plain" =~ $re ]] && ind=$(printf '%*s' "${#BASH_REMATCH[1]}" '')
 	read -ra words <<<"$text"
 	line="$lead"; llen=${#lead}
 	for w in "${words[@]}"; do
 		wl=$(ui_vislen "$w")
+		# слово из одних кодов цвета приклеиваем к следующему, иначе между ними лишний пробел
+		if ((wl == 0)); then pend+="$w"; continue; fi
+		w="$pend$w"; pend=""
 		if ((started && llen + 1 + wl > width)); then
 			_ui_box_row "$line" "$inner"
 			line="$ind"; llen=${#ind}; started=0
@@ -135,7 +151,7 @@ _ui_box_wrap() {
 		if ((started)); then line+=" $w"; llen=$((llen + 1 + wl))
 		else line+="$w"; llen=$((llen + wl)); started=1; fi
 	done
-	((started)) && _ui_box_row "$line" "$inner"
+	((started)) && _ui_box_row "$line$pend" "$inner"
 	return 0
 }
 ui_box_bottom() {
@@ -157,15 +173,16 @@ ui_step()    { echo -e "${UI_M}[→]${UI_NC} ${UI_BOLD}$(t "$1")${UI_NC}"; }
 # (для «Выход»/«Назад»); выбор 0 вернёт UI_MENU_CHOICE=0. Переменная одноразовая.
 ui_menu() {
 	local title="$1" def="$2"; shift 2
-	local items=("$@") n=$#
+	local items=("$@") n=$# w=1
 	local zero="${UI_MENU_ZERO:-}"; UI_MENU_ZERO=""   # одноразово, чтобы не «протекало»
+	((n >= 10)) && w=2                                 # номера выравниваем: « 9)» и «10)»
 	ui_box_top "$title"                                # заголовок переведёт ui_box_top
 	local i=1
 	for it in "${items[@]}"; do
-		ui_box_line "${UI_G}${i})${UI_NC} $(t "${it}")"   # элемент — переводим явно (у строки есть префикс)
+		ui_box_line "${UI_G}$(printf "%${w}d" "$i"))${UI_NC} $(t "${it}")"   # элемент — переводим явно (у строки есть префикс)
 		((i++))
 	done
-	[[ -n "$zero" ]] && ui_box_line "${UI_G}0)${UI_NC} $(t "${zero}")"
+	[[ -n "$zero" ]] && ui_box_line "${UI_G}$(printf "%${w}d" 0))${UI_NC} $(t "${zero}")"
 	ui_box_bottom
 	local choice
 	while true; do

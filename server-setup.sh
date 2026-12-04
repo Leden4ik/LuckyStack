@@ -1763,7 +1763,16 @@ main() {
 
 	clear 2>/dev/null || true
 	ui_header "LuckyStack v$VERSION"
-	if ((DRY_RUN)); then ui_warn "Режим --dry-run: этапы только имитируются."; fi
+	if ((DRY_RUN)); then
+		ui_warn "Режим --dry-run: этапы только имитируются."
+		# ответы мастера и отметки этапов пишем во временные копии: настоящий setup.conf
+		# и setup.state демо не трогает (иначе потом update взял бы чужой выбор)
+		LS_DRY_DIR=$(mktemp -d)
+		[[ -f "$CONFIG_FILE" ]] && cp -p "$CONFIG_FILE" "$LS_DRY_DIR/setup.conf"
+		[[ -f "$STATE_FILE" ]] && cp -p "$STATE_FILE" "$LS_DRY_DIR/setup.state"
+		CONFIG_FILE="$LS_DRY_DIR/setup.conf"; STATE_FILE="$LS_DRY_DIR/setup.state"
+		trap 'rm -rf "$LS_DRY_DIR"' EXIT
+	fi
 
 	# Загружаем существующий конфиг, если есть
 	config_load || true

@@ -44,3 +44,20 @@ setup() {
 	out="$(UI_WRAP=auto UI_BOX_INNER=30 ui_box_line "$long" | cat)"
 	[ "$(wc -l <<<"$out")" -eq 1 ]
 }
+
+@test "длинный заголовок уходит внутрь рамки, угол на месте" {
+	out="$(UI_COLS_CACHE=40 ui_box_top 'Очень длинный заголовок окна, который не влезает в рамку')"
+	plain="$(printf '%s\n' "$out" | sed 's/\x1b\[[0-9;]*m//g')"
+	[ "$(wc -l <<<"$plain")" -eq 2 ]
+	while IFS= read -r l; do [ "$(printf '%s' "$l" | wc -m)" = "40" ]; done <<<"$plain"
+	[[ "$(sed -n 1p <<<"$plain")" == *"──┐" ]]
+}
+
+@test "цветной номер пункта при переносе не даёт лишнего пробела" {
+	long='\033[0;32m 4)\033[0m [x] раз два три четыре пять шесть семь восемь девять десять'
+	out="$(UI_WRAP=1 UI_BOX_INNER=30 ui_box_line "$long")"
+	plain="$(printf '%s\n' "$out" | sed 's/\x1b\[[0-9;]*m//g')"
+	while IFS= read -r l; do [ "$(printf '%s' "$l" | wc -m)" = "32" ]; done <<<"$plain"
+	[[ "$(sed -n 1p <<<"$plain")" == "│  4) [x] раз"* ]]
+	[[ "$(sed -n 2p <<<"$plain")" == "│         "[![:space:]]* ]]
+}
