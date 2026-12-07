@@ -4,7 +4,7 @@
 возможностями. Обновиться: `luckyctl self-update`, вернуться назад:
 `luckyctl rollback luckystack`.
 
-## Не выпущено
+## 0.1.14 — 2026-12-08
 
 - Режим IPv6 на выбор: `luckyctl ipv6 auto | prefer4 | off | kernel` (IPV6_MODE). prefer4
   всегда ходит наружу по IPv4 первым, off выключает IPv6 на интерфейсах без перезагрузки,
