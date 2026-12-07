@@ -127,6 +127,7 @@ _res_ours() {
 }
 
 # resolvers_apply [режим по умолчанию, если DNS_RESOLVERS не задан]
+# shellcheck disable=SC2120  # аргумент передаёт lib/dns.sh (keep)
 resolvers_apply() {
 	local mode="${DNS_RESOLVERS:-${1:-auto}}" mgr cur bad="" ns want
 	[[ "$mode" == keep ]] && return 0
@@ -154,7 +155,8 @@ resolvers_apply() {
 				want="$(_res_pick $RES_WITH_LOCAL)"
 			else
 				# named ещё не поставлен (preflight до этапа dns) — это не ошибка
-				[[ "$mode" == local ]] && command -v named >/dev/null 2>&1 					&& ui_warn "Свой DNS (127.0.0.1) не отвечает, ставлю публичные резолверы."
+				[[ "$mode" == local ]] && command -v named >/dev/null 2>&1 \
+					&& ui_warn "Свой DNS (127.0.0.1) не отвечает, ставлю публичные резолверы."
 				# shellcheck disable=SC2086
 				want="$(_res_pick $RES_PUBLIC)"
 			fi
@@ -177,10 +179,9 @@ resolvers_apply() {
 		ui_info "DNS-резолверы без изменений: ${cur}"
 		return 0
 	fi
+	# shellcheck disable=SC2086  # want — адреса через пробел
 	case "$mgr" in
-		# shellcheck disable=SC2086  # want — адреса через пробел
 		file)     _res_write_file $want || return 0 ;;
-		# shellcheck disable=SC2086
 		resolved) _res_write_resolved $want || return 0 ;;
 		nm)
 			ui_warn "resolv.conf ведёт NetworkManager, сам не меняю. Задайте DNS там: nmcli connection modify <соединение> ipv4.dns \"${want}\" ipv4.ignore-auto-dns yes"

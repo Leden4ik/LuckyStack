@@ -477,7 +477,8 @@ _rcu_fix_smtp() {
 	for f in "$RC_DIR/config/config.inc.php" /etc/roundcube/config.inc.php; do
 		[[ -f "$f" ]] || continue
 		# конфиг пакета Debian — только если Roundcube работает из пакета
-		[[ "$f" == /etc/roundcube/* ]] && { [[ -f "$RC_DIR/config/config.inc.php" ]] 			|| ! dpkg -l roundcube-core 2>/dev/null | grep -q '^ii'; } && continue
+		[[ "$f" == /etc/roundcube/* ]] && { [[ -f "$RC_DIR/config/config.inc.php" ]] \
+			|| ! dpkg -l roundcube-core 2>/dev/null | grep -q '^ii'; } && continue
 		cur="$(php -r '$config=[]; include $argv[1]; echo $config["smtp_host"] ?? "";' "$f" 2>/dev/null)"
 		# только адрес без схемы на порт 587 (localhost:587, 127.0.0.1:587, <имя>:587)
 		[[ "$cur" =~ ^[A-Za-z0-9.-]+:587$ ]] || continue
