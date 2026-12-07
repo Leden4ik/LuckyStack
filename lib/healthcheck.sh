@@ -364,7 +364,8 @@ run_healthcheck() {
 		[[ -n "$pub" ]] && ui_box_line "  ${UI_D}публичная A-запись: ${pub}${UI_NC}"
 	fi
 	declare -F resolvers_hc >/dev/null && resolvers_hc
-	if grep -qsxF "${IPV6_GAI_MARK:-# luckystack: ipv4-first}" /etc/gai.conf; then
+	declare -F ipv6_hc >/dev/null && ipv6_hc
+	if [[ "${IPV6_MODE:-auto}" == auto ]] && grep -qsxF "${IPV6_GAI_MARK:-# luckystack: ipv4-first}" /etc/gai.conf; then
 		_hc_warn "IPv6 у хостера наружу не работает, система ходит по IPv4 первой (/etc/gai.conf)"
 	fi
 	ui_box_bottom

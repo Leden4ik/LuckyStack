@@ -30,6 +30,11 @@ Any command can be run once in the other language, the `--lang` key goes anywher
 | resolvers | Show which DNS resolvers from resolv.conf answer |
 | resolvers auto | Replace broken resolvers with working ones (the local named first, if there is one) |
 | resolvers 1.1.1.1 77.88.8.8 | Set your own resolvers, the first three are used. `keep` stops touching resolv.conf |
+| ipv6 | Current IPv6 state: in the kernel, on the interfaces, addresses, whether it works outward |
+| ipv6 prefer4 | Always go out over IPv4 first, keep IPv6 on |
+| ipv6 off | Disable IPv6 on the interfaces without a reboot |
+| ipv6 kernel | Disable IPv6 in the kernel, a reboot is needed afterwards. Does not work in containers |
+| ipv6 auto | Back to the usual mode, undoing off and kernel |
 | adopt | Add backup, notifications and protection to a server that was set up by hand |
 | diagnostics | Collect an archive for troubleshooting, without passwords and keys |
 | uninstall | Remove components. Data stays, with `--purge` it is removed too |

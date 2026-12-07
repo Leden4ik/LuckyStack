@@ -92,6 +92,8 @@ DO_TIMEZONE=0      # сменить часовой пояс везде (сист
 TZ_ARG=""          # зона для --timezone (пусто — спросить)
 DO_RESOLVERS=0     # проверить или сменить DNS-резолверы (resolv.conf) и выйти
 RES_ARG=""         # auto|local|keep|адреса для --resolvers (пусто — только показать)
+DO_IPV6=0          # показать или сменить режим IPv6 (IPV6_MODE) и выйти
+IPV6_ARG=""        # auto|prefer4|off|kernel для --ipv6 (пусто — только показать)
 DO_SELF_UPDATE=0   # обновить сам установщик с GitHub (git/curl) и выйти
 DO_CHECK_UPDATE=0  # сверить версию с GitHub (без изменений) и выйти
 DO_INSTALL_CODE=0  # поставить эту копию кода новым выпуском в /opt/luckystack
@@ -142,6 +144,8 @@ Flags:
                    the panel/CLI-default/site-used version; cleans apt + ISPConfig)
   --resolvers [auto|local|keep|IP...]
                    Check the DNS resolvers in resolv.conf or set them (DNS_RESOLVERS)
+  --ipv6 [auto|prefer4|off|kernel]
+                   IPv6 mode: auto, IPv4 first always, off on interfaces, off in the kernel
   --timezone [TZ]  Change the time zone everywhere: system, every PHP version (FPM and
                    CLI), MariaDB, cron, logs. Without TZ — asks interactively
   --lang <code>    CLI interface language (ru by default; en). ISPConfig panels
@@ -192,6 +196,8 @@ LuckyStack v$VERSION, установщик сервера
                    версию панели/CLI-дефолт/используемую сайтом; чистит apt + ISPConfig)
   --resolvers [auto|local|keep|адреса]
                    Проверить DNS-резолверы в resolv.conf или задать их (DNS_RESOLVERS)
+  --ipv6 [auto|prefer4|off|kernel]
+                   Режим IPv6: auto, всегда IPv4 первым, выключить на интерфейсах, выключить в ядре
   --timezone [пояс] Сменить часовой пояс везде: система, все версии PHP (FPM и CLI),
                    MariaDB, cron, журналы. Без пояса — спросит
   --lang <код>     Язык интерфейса CLI (ru по умолч.; en). Панели ISPConfig
@@ -234,6 +240,7 @@ while (($#)); do
 		--timezone)    DO_TIMEZONE=1; if [[ -n "${2:-}" && "${2:-}" != --* ]]; then TZ_ARG="$2"; shift; fi ;;
 		--resolvers)   DO_RESOLVERS=1
 		               while [[ -n "${2:-}" && "${2:-}" != --* ]]; do RES_ARG="${RES_ARG:+$RES_ARG }$2"; shift; done ;;
+		--ipv6)        DO_IPV6=1; if [[ -n "${2:-}" && "${2:-}" != --* ]]; then IPV6_ARG="$2"; shift; fi ;;
 		--self-update) DO_SELF_UPDATE=1 ;;
 		--check-update) DO_CHECK_UPDATE=1 ;;
 		--install-code) DO_INSTALL_CODE=1 ;;
@@ -247,7 +254,7 @@ done
 # --- Валидация взаимоисключающих режимов/флагов ------------------------------
 # (до загрузки библиотек — поэтому обычный echo, а не ui_*)
 _modes=0
-for _m in "$DO_STATUS" "$DO_HEALTHCHECK" "$DO_SECREL" "$DO_MAILREP" "$DO_SITES" "$DO_WW_FIX" "$DO_CHANGES" "$DO_DIAGNOSTICS" "$DO_RESTORE" "$DO_UPDATE" "$DO_ROLLBACK" "$DO_ADOPT" "$DO_UNINSTALL" "$DO_PHP_REMOVE" "$DO_PHP_ADD" "$DO_TIMEZONE" "$DO_RESOLVERS" "$DO_SELF_UPDATE" "$DO_CHECK_UPDATE" "$DO_INSTALL_CODE"; do
+for _m in "$DO_STATUS" "$DO_HEALTHCHECK" "$DO_SECREL" "$DO_MAILREP" "$DO_SITES" "$DO_WW_FIX" "$DO_CHANGES" "$DO_DIAGNOSTICS" "$DO_RESTORE" "$DO_UPDATE" "$DO_ROLLBACK" "$DO_ADOPT" "$DO_UNINSTALL" "$DO_PHP_REMOVE" "$DO_PHP_ADD" "$DO_TIMEZONE" "$DO_RESOLVERS" "$DO_IPV6" "$DO_SELF_UPDATE" "$DO_CHECK_UPDATE" "$DO_INSTALL_CODE"; do
 	(( _m )) && (( _modes++ ))
 done
 if (( _modes > 1 )); then
@@ -296,7 +303,7 @@ type i18n_load >/dev/null 2>&1 && i18n_load "${UI_LANG:-ru}"
 # Этапы, реализованные в отдельных native-модулях. Подключаем те, что существуют;
 # для ещё не реализованных этапов остаются заглушки ниже.
 # nginx.sh/apache.sh подключаются до webserver.sh (он диспетчеризует к ним).
-for _stage_lib in changes resolvers preflight database nginx apache webserver php nodejs dbtools monit \
+for _stage_lib in changes resolvers ipv6 preflight database nginx apache webserver php nodejs dbtools monit \
                    mail rspamd dns ftp ssl security webmail ispconfig \
                    hostcert rcplugins maildeliver mailsni tuning backup malware notify \
                    sitecheck update secrel mailrep healthcheck uninstall; do
@@ -1071,6 +1078,22 @@ run_wizard() {
 		fi
 	fi
 
+	# --- IPv6: спрашиваем, только если у сервера есть глобальный IPv6-адрес ---
+	if ip -6 addr show scope global 2>/dev/null | grep -q inet6; then
+		local _v6c=1 _v6note=""
+		case "${IPV6_MODE:-auto}" in prefer4) _v6c=2 ;; off) _v6c=3 ;; kernel) _v6c=4 ;; esac
+		if declare -F _ipv6_egress_ok >/dev/null; then
+			_ipv6_egress_ok; [[ $? == 1 ]] && _v6note=" $(t "(сейчас IPv6 наружу не работает)")"
+		fi
+		ui_menu "IPv6 на сервере${_v6note}" "$_v6c" 			"Как обычно: IPv4 первым, только если IPv6 у хостера не работает (рекомендуется)" 			"Всегда IPv4 первым, IPv6 не выключать" 			"Выключить IPv6 на интерфейсах (без перезагрузки)" 			"Выключить IPv6 в ядре (после установки нужна перезагрузка)"
+		case "$UI_MENU_CHOICE" in
+			2) config_set IPV6_MODE prefer4 ;;
+			3) config_set IPV6_MODE off ;;
+			4) config_set IPV6_MODE kernel ;;
+			*) config_set IPV6_MODE auto ;;
+		esac
+	fi
+
 	# --- Firewall ---
 	# CrowdSec = авто-баны по IP (анализ логов), UFW = закрытые порты (default-deny).
 	# Это РАЗНЫЕ слои и работают вместе (ufw=порты, crowdsec=IP-баны) — связка надёжнее.
@@ -1504,6 +1527,10 @@ run_summary() {
 		echo ""
 		ui_warn "Есть этапы с ошибками. Повторить их: $(ls_hint --resume)"
 	fi
+	if [[ "${IPV6_MODE:-auto}" == kernel && -d /proc/sys/net/ipv6 ]]; then
+		echo ""
+		ui_warn "IPv6 выключится в ядре после перезагрузки: reboot"
+	fi
 }
 
 # =============================================================================
@@ -1774,6 +1801,13 @@ main() {
 		ui_error "lib/php.sh не подключён."; exit 1
 	fi
 
+	# Режим IPv6: показать или сменить (IPV6_MODE)
+	if ((DO_IPV6)); then
+		config_load || true
+		if declare -F run_ipv6_mode >/dev/null; then ch_run "ipv6${IPV6_ARG:+ $IPV6_ARG}" run_ipv6_mode; exit $?; fi
+		ui_error "lib/ipv6.sh не подключён."; exit 1
+	fi
+
 	# DNS-резолверы: показать или задать (DNS_RESOLVERS)
 	if ((DO_RESOLVERS)); then
 		config_load || true
@@ -2021,6 +2055,9 @@ main() {
 
 	# Уведомления (email/Telegram) + ежедневный монитор — если задан канал.
 	declare -F apply_notifications >/dev/null && apply_notifications
+
+	# Режим IPv6 ещё раз: off/kernel должны пройтись по конфигам, которые создали этапы (listen [::])
+	declare -F ipv6_apply >/dev/null && [[ "${IPV6_MODE:-auto}" != auto ]] && ipv6_apply
 
 	# Анти-лок-аут: взвести таймер отката ДО рискованных SSH/firewall-правок.
 	declare -F _net_safety_arm >/dev/null && _net_safety_arm

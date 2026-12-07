@@ -155,7 +155,9 @@ stage_preflight() {
 	# --- Перф-sysctl (swappiness персистентно + TCP BBR) — независимо от swap ---
 	declare -F _tune_kernel_perf >/dev/null && _tune_kernel_perf
 	# --- IPv6 у хостера не ходит наружу → IPv4 первым (до любых загрузок) ---
-	declare -F _ipv6_egress_fix >/dev/null && _ipv6_egress_fix
+	# (IPV6_MODE: auto/prefer4/off/kernel, см. lib/ipv6.sh; auto — как раньше)
+	if declare -F ipv6_apply >/dev/null; then ipv6_apply
+	else declare -F _ipv6_egress_fix >/dev/null && _ipv6_egress_fix; fi
 	# --- DNS-резолверы: неработающие из resolv.conf заменить (до любых загрузок) ---
 	if declare -F resolvers_apply >/dev/null; then
 		[[ -n "${DNS_RESOLVERS:-}" ]] || config_set DNS_RESOLVERS auto

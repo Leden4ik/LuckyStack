@@ -925,6 +925,6 @@ _ipv6_postfix_prefer_v4() {
 	[[ "$(postconf -h smtp_address_preference 2>/dev/null)" == "ipv4" ]] && return 0
 	postconf -e 'smtp_address_preference = ipv4' >>"$SETUP_LOG" 2>&1 \
 		&& systemctl reload postfix >>"$SETUP_LOG" 2>&1 \
-		&& ui_info "Postfix: исходящие письма по IPv4 (IPv6 у хостера наружу не работает)."
+		&& ui_info "Postfix: исходящие письма по IPv4."
 	return 0
 }

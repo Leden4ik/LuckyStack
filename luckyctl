@@ -74,6 +74,9 @@ luckyctl $(version_of "$SS"), команда LuckyStack
   timezone [пояс]          сменить часовой пояс везде, например Europe/Moscow
   resolvers [auto|local|keep|адреса]
                            проверить DNS-резолверы сервера или задать их
+  ipv6 [auto|prefer4|off|kernel]
+                           режим IPv6: как обычно, всегда IPv4 первым, выключить
+                           на интерфейсах, выключить в ядре (нужна перезагрузка)
 
 Данные
   backup                   сделать бэкап сейчас
@@ -126,6 +129,9 @@ Maintenance
   timezone [zone]          change the time zone everywhere, for example Europe/Berlin
   resolvers [auto|local|keep|IP...]
                            check the server's DNS resolvers or set them
+  ipv6 [auto|prefer4|off|kernel]
+                           IPv6 mode: as usual, IPv4 first always, off on interfaces,
+                           off in the kernel (needs a reboot)
 
 Data
   backup                   make a backup now
@@ -239,6 +245,7 @@ case "$cmd" in
 	add-php)      need_root "$cmd"; run_ss --add-php "$@" ;;
 	timezone)     need_root "$cmd"; run_ss --timezone "$@" ;;
 	resolvers)    need_root "$cmd"; run_ss --resolvers "$@" ;;
+	ipv6)         need_root "$cmd"; run_ss --ipv6 "$@" ;;
 
 	rollback)
 		need_root "$cmd"

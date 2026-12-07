@@ -246,12 +246,15 @@ _fqdn_website_nginx() {
 	local fqdn="$1" conf=/etc/nginx/conf.d/10-host-fqdn.conf
 	ui_step "Сайт хоста по FQDN (https://${fqdn}/roundcube, /phpmyadmin) с LE-сертом [nginx]"
 	[[ -f "$conf" ]] && cp -a "$conf" "${conf}.bak" 2>/dev/null || true
+	# IPv6 выключен в ядре (IPV6_MODE=kernel): listen [::] не дал бы nginx запуститься
+	local c6=""
+	declare -F _ipv6_listen_ok >/dev/null && ! _ipv6_listen_ok && c6="${IPV6_OFF_MARK}"
 	cat >"$conf" <<NGX
 # luckystack: стартовый сайт хоста по FQDN (вебмейл/инструменты) с LE-сертом.
 # Редирект http→https; статика+PHP из /var/www/html (симлинки roundcube/phpmyadmin).
 server {
     listen 80;
-    listen [::]:80;
+    ${c6}listen [::]:80;
     server_name ${fqdn};
     # ACME http-01: отдаём челлендж из ОБОИХ webroot'ов — acme.sh (/var/www/html)
     # и ISPConfig (/usr/local/ispconfig/interface/acme), чтобы продление любого серта
@@ -266,7 +269,7 @@ server {
 }
 server {
     listen 443 ssl;
-    listen [::]:443 ssl;
+    ${c6}listen [::]:443 ssl;
     http2 on;
     server_name ${fqdn};
     ssl_certificate     ${ISPC_SSL_DIR}/ispserver.crt;

@@ -9,6 +9,7 @@ All the wizard answers are kept in `/etc/luckystack/setup.conf`. It can be edite
 | SERVER_FQDN | name | Full server name |
 | TIMEZONE | Europe/Moscow | Time zone for the whole server |
 | DNS_RESOLVERS | auto, local, keep, addresses | DNS resolvers in resolv.conf. auto changes them only if one does not answer: 127.0.0.1 (the local named), 1.1.1.1, 77.88.8.8, without named 1.1.1.1, 8.8.8.8, 77.88.8.8. local always puts named first. keep leaves them alone. You can give your own addresses separated by spaces, the first three are used. The old file is kept in /var/backups/luckystack. Without the key resolv.conf is not touched |
+| IPV6_MODE | auto, prefer4, off, kernel | IPv6 mode. auto: outgoing over IPv4 first only if the provider's IPv6 does not work. prefer4: always IPv4 first, IPv6 stays. off: IPv6 disabled on the network interfaces with sysctl, no reboot, ::1 on loopback stays. kernel: IPv6 disabled in the kernel (ipv6.disable=1), needs a reboot, listen [::] lines in nginx and Dovecot are commented out. In off and kernel the inet6 sections in /etc/network/interfaces are commented out, backup in /var/backups/luckystack. Going back to auto undoes it all |
 | UI_LANG | ru, en | Language of the console and notifications |
 | SERVER_HAS_IPV6 | y, n | Detected automatically, set only to turn IPv6 off |
 | TUNE_SWAP | y, n | Create a swap file on a server with little memory |

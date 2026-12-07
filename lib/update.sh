@@ -260,6 +260,8 @@ run_update_mode() {
 			&& _upd_run "named: IPv4-only при отсутствии IPv6" _dns_named_ipv4_only
 		# DNS-резолверы: только если DNS_RESOLVERS задан (на старых серверах resolv.conf не трогаем)
 		declare -F resolvers_apply >/dev/null && [[ -n "${DNS_RESOLVERS:-}" && "${DNS_RESOLVERS}" != keep ]] 			&& _upd_run "DNS-резолверы (DNS_RESOLVERS)" resolvers_apply
+		# Режим IPv6: заново после обновления ISPConfig (шаблоны могли вернуть listen [::])
+		declare -F ipv6_apply >/dev/null && [[ -n "${IPV6_MODE:-}" && "${IPV6_MODE}" != auto ]] 			&& _upd_run "Режим IPv6 (IPV6_MODE)" ipv6_apply
 		# CrowdSec: веб-логи только из общего лога с реальными IP (Apache раньше читал логи сайтов)
 		declare -F _crowdsec_web_acquis_update >/dev/null && command -v cscli >/dev/null 2>&1 \
 			&& _upd_run "CrowdSec: веб-логи с реальными IP" _crowdsec_web_acquis_update
