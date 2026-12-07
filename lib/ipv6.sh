@@ -257,6 +257,13 @@ ipv6_apply() {
 				[[ "$prev" != auto ]] && _ipv6_gai_off
 				_ipv6_egress_fix
 				declare -F _ipv6_postfix_prefer_v4 >/dev/null && _ipv6_postfix_prefer_v4
+				# из off/kernel/prefer4: если IPv4 первым больше не нужен, Postfix тоже как был
+				if [[ "$prev" != auto ]] && ! grep -qsxF "$IPV6_GAI_MARK" /etc/gai.conf \
+				   && command -v postconf >/dev/null 2>&1 \
+				   && [[ "$(postconf -nh smtp_address_preference 2>/dev/null)" == ipv4 ]]; then
+					postconf -X smtp_address_preference >>"$SETUP_LOG" 2>&1 \
+						&& systemctl reload postfix >>"$SETUP_LOG" 2>&1
+				fi
 				[[ "$prev" != auto ]] && ui_success "IPv6: обычный режим (IPv4 первым, только если IPv6 у хостера не работает)."
 			fi
 			if ((was_off)); then

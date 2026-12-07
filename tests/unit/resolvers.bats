@@ -45,3 +45,17 @@ setup() {
 	run _res_valid_list ""
 	[ "$status" -ne 0 ]
 }
+
+@test "systemd-resolved: берётся общий список, а не список интерфейса" {
+	_res_manager() { echo resolved; }
+	resolvectl() { printf '%s\n' 'Global: 1.1.1.1 8.8.8.8' 'Link 2 (ens3): 195.211.100.2 77.88.8.8'; }
+	run _res_upstream
+	[ "$output" = $'1.1.1.1\n8.8.8.8' ]
+}
+
+@test "systemd-resolved: без общего списка берётся список интерфейса" {
+	_res_manager() { echo resolved; }
+	resolvectl() { printf '%s\n' 'Global:' 'Link 2 (ens3): 195.211.100.2 77.88.8.8'; }
+	run _res_upstream
+	[ "$output" = $'195.211.100.2\n77.88.8.8' ]
+}

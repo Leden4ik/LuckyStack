@@ -161,7 +161,9 @@ run_update_mode() {
 			ispconfig  "Обновление ISPConfig офиц. апдейтером (ядро)"
 		sel=" $UI_CHECK_RESULT "
 	else
-		sel=" pkgs security confcustom tuning mail certs rcplugins backup notify "
+		# усиление шаблонов без терминала только там, где его выбрали при установке
+		sel=" pkgs security tuning mail certs rcplugins backup notify "
+		[[ "${HARDEN_CONF_CUSTOM:-n}" == "y" ]] && sel=" pkgs security confcustom tuning mail certs rcplugins backup notify "
 	fi
 
 	# 0) Как отвечают сайты и панель до обновления; в конце сравним (UPDATE_SITECHECK=n — без этого)

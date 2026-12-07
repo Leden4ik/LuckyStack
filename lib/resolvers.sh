@@ -30,8 +30,16 @@ _res_manager() {
 
 # Резолверы, к которым реально идут запросы (у systemd-resolved — его вышестоящие)
 _res_upstream() {
-	local f=/etc/resolv.conf
-	[[ "$(_res_manager)" == resolved && -f /run/systemd/resolve/resolv.conf ]] && f=/run/systemd/resolve/resolv.conf
+	local f=/etc/resolv.conf l
+	if [[ "$(_res_manager)" == resolved ]]; then
+		# у systemd-resolved главный общий список, если он задан, иначе список интерфейса (DHCP)
+		if command -v resolvectl >/dev/null 2>&1; then
+			l="$(resolvectl dns 2>/dev/null | awk -F': ' '/^Global:/{print $2}')"
+			[[ -n "${l// /}" ]] || l="$(resolvectl dns 2>/dev/null | awk -F': ' '/^Link /{print $2; exit}')"
+			[[ -n "${l// /}" ]] && { tr ' ' '\n' <<<"$l" | grep .; return 0; }
+		fi
+		[[ -f /run/systemd/resolve/resolv.conf ]] && f=/run/systemd/resolve/resolv.conf
+	fi
 	awk '$1=="nameserver"{print $2}' "$f" 2>/dev/null
 }
 
@@ -102,7 +110,8 @@ _res_write_file() {
 _res_write_resolved() {
 	local d=/etc/systemd/resolved.conf.d f
 	mkdir -p "$d"; f="${d}/luckystack.conf"
-	printf '%s\n[Resolve]\nDNS=%s\nDomains=~.\n' "$RES_MARK" "$*" >"$f"
+	# пустой DNS= сбрасывает список из resolved.conf: хостеры прописывают туда свои резолверы
+	printf '%s\n[Resolve]\nDNS=\nDNS=%s\nDomains=~.\n' "$RES_MARK" "$*" >"$f"
 	systemctl restart systemd-resolved >>"$SETUP_LOG" 2>&1 || true
 	if ! getent ahostsv4 "$RES_PROBE" >/dev/null 2>&1; then
 		rm -f "$f"; systemctl restart systemd-resolved >>"$SETUP_LOG" 2>&1 || true

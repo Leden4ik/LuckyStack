@@ -369,10 +369,17 @@ APA
 # это «безопасное» использование if (return/rewrite). С бэкапом, nginx -t и
 # авто-откатом, чтобы не отрезать доступ. Идемпотентно (маркер). Gated PANEL_FQDN_ONLY.
 _hostcert_panel_fqdn_only() {
+	local rc=0
 	case "${WEBSERVER:-nginx}" in
-		nginx)  _panel_fqdn_only_nginx  "$1" ;;
-		apache) _panel_fqdn_only_apache "$1" ;;
+		nginx)  _panel_fqdn_only_nginx  "$1" || rc=$? ;;
+		apache) _panel_fqdn_only_apache "$1" || rc=$? ;;
 	esac
+	# Плагины Roundcube ходят в API панели. Если их ставили, пока сертификата хоста ещё не было,
+	# у них адрес 127.0.0.1, а его панель «только по FQDN» отбрасывает: переводим на имя сервера.
+	if [[ "${DRY_RUN:-0}" != "1" ]] && declare -F _rc_fix_plugin_perms >/dev/null; then
+		_rc_fix_plugin_perms || true
+	fi
+	return "$rc"
 }
 
 # --- nginx: вставка `if ($host != FQDN) { return 444; }` в vhost панели ---

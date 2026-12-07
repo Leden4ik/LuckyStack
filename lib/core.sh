@@ -50,8 +50,14 @@ log() {
 # у dig без @сервера, печатает первый непустой ответ без строк «;;». Не для DNSBL: публичные
 # резолверы Spamhaus не обслуживает.
 ls_dig() {
-	local ns out
-	for ns in $(awk '$1=="nameserver"{print $2}' /etc/resolv.conf 2>/dev/null) 1.1.1.1 8.8.8.8; do
+	local ns out list
+	list="$(awk '$1=="nameserver"{print $2}' /etc/resolv.conf 2>/dev/null)"
+	# Заглушка systemd-resolved (Ubuntu) отвечает и из /etc/hosts: своё имя сервера она
+	# отдаст как 127.0.1.1. Нужна настоящая DNS-запись, поэтому спрашиваем её вышестоящие.
+	if grep -qxE '127\.0\.0\.5[34]' <<<"$list" && [[ -f /run/systemd/resolve/resolv.conf ]]; then
+		list="$(awk '$1=="nameserver"{print $2}' /run/systemd/resolve/resolv.conf 2>/dev/null)"
+	fi
+	for ns in $list 1.1.1.1 8.8.8.8; do
 		out="$(dig "@$ns" "$@" 2>/dev/null | grep -v '^;')"
 		[[ -n "$out" ]] && { printf '%s\n' "$out"; return 0; }
 	done

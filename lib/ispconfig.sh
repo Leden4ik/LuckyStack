@@ -1019,6 +1019,12 @@ ISPC_CC_DIR=/usr/local/ispconfig/server/conf-custom
 ISPC_CC_STATE=/usr/local/ispconfig/server/conf-custom/.luckystack-stock.sha256
 ISPC_CC_MASTERS="nginx_vhost.conf.master nginx_apps.vhost.master nginx_ispconfig.vhost.master"
 
+# Хеш стандартного шаблона без нашей пометки IPv6: в режиме kernel `luckyctl ipv6` комментирует
+# в нём listen [::], и без этого шаблон выглядел бы обновлённым ISPConfig, а копия пересобиралась бы.
+_ispconfig_stock_hash() {
+	sed "s/${IPV6_OFF_MARK:-#luckystack-ipv6-off# }//" "/usr/local/ispconfig/server/conf/$1" | sha256sum | awk '{print $1}'
+}
+
 # Записать хеши стандартных шаблонов, для которых есть наша копия и ещё нет записи (до обновления).
 _ispconfig_confcustom_record() {
 	[[ -d "$ISPC_CC_DIR" ]] || return 0
@@ -1026,7 +1032,7 @@ _ispconfig_confcustom_record() {
 	for m in $ISPC_CC_MASTERS; do
 		[[ -f "$ISPC_CC_DIR/$m" && -f "/usr/local/ispconfig/server/conf/$m" ]] || continue
 		grep -q " ${m}\$" "$ISPC_CC_STATE" 2>/dev/null && continue
-		h="$(sha256sum "/usr/local/ispconfig/server/conf/$m" | awk '{print $1}')"
+		h="$(_ispconfig_stock_hash "$m")"
 		echo "$h $m" >>"$ISPC_CC_STATE"
 	done
 	return 0
@@ -1039,7 +1045,7 @@ _ispconfig_confcustom_refresh() {
 	local m h old changed=() bdir ts
 	for m in $ISPC_CC_MASTERS; do
 		[[ -f "$ISPC_CC_DIR/$m" && -f "/usr/local/ispconfig/server/conf/$m" ]] || continue
-		h="$(sha256sum "/usr/local/ispconfig/server/conf/$m" | awk '{print $1}')"
+		h="$(_ispconfig_stock_hash "$m")"
 		old="$(awk -v m="$m" '$2==m{print $1}' "$ISPC_CC_STATE" 2>/dev/null | tail -1)"
 		[[ -n "$old" && "$old" != "$h" ]] && changed+=("$m")
 	done
@@ -1068,7 +1074,7 @@ _ispconfig_confcustom_refresh() {
 	local tmp; tmp="$(mktemp)"
 	for m in $ISPC_CC_MASTERS; do
 		[[ -f "$ISPC_CC_DIR/$m" && -f "/usr/local/ispconfig/server/conf/$m" ]] || continue
-		echo "$(sha256sum "/usr/local/ispconfig/server/conf/$m" | awk '{print $1}') $m" >>"$tmp"
+		echo "$(_ispconfig_stock_hash "$m") $m" >>"$tmp"
 	done
 	install -m 600 "$tmp" "$ISPC_CC_STATE"; rm -f "$tmp"
 	ui_success "conf-custom пересобраны на новых шаблонах ISPConfig: ${changed[*]}. Если в копиях были ручные правки — они в ${bdir}."

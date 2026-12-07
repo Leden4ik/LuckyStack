@@ -191,12 +191,20 @@ stage_preflight() {
 			bad_lines="$(awk -v s="$short" -v f="$fqdn" '/^[[:space:]]*#/ || NF < 2 {next}
 				{ hs = 0; hf = 0; for (i = 2; i <= NF; i++) { if ($i == s) hs = 1; if ($i == f) hf = 1 }
 				  if (hs && !hf) print NR }' /etc/hosts 2>/dev/null)"
+			# Полное имя на 127.0.1.1 (так пишут установщик Ubuntu и cloud-init): тогда имя сервера
+			# разрешается в loopback, а не во внешний адрес, и проверки A-записи и почты врут.
+			if [[ "$main_ip" != 127.* ]]; then
+				bad_lines+=" $(awk -v f="$fqdn" -v ip="$main_ip" '/^[[:space:]]*#/ || NF < 2 || $1 !~ /^127\./ {next}
+					{ for (i = 2; i <= NF; i++) if ($i == f) { print NR; next } }' /etc/hosts 2>/dev/null)"
+				bad_lines="$(tr ' ' '\n' <<<"$bad_lines" | grep . | sort -un | tr '\n' ' ')"
+				bad_lines="${bad_lines% }"
+			fi
 			if [[ -n "$bad_lines" ]]; then
 				[[ -f /etc/hosts.luckystack.bak ]] || cp -a /etc/hosts /etc/hosts.luckystack.bak
 				local n
 				for n in $bad_lines; do
-					ui_warn "/etc/hosts: строка «$(sed -n "${n}p" /etc/hosts)» даёт серверу другое имя, закомментирована."
-					sed -i "${n}s/^/# luckystack: другое имя сервера, заменено на ${fqdn}: /" /etc/hosts
+					ui_warn "/etc/hosts: строка «$(sed -n "${n}p" /etc/hosts)» сбивает имя сервера, закомментирована."
+					sed -i "${n}s/^/# luckystack: сбивала имя сервера ${fqdn}: /" /etc/hosts
 				done
 			fi
 			# Нужна строка, где есть и полное, и короткое имя: hostname -f ищет короткое и берёт

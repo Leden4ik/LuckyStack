@@ -376,7 +376,7 @@ _I18N["--resume: нет незавершённой установки (setup.sta
 _I18N["--unattended требует готовый setup.conf, но его нет."]="--unattended needs a ready setup.conf, but it is missing."
 _I18N["/etc — системные конфиги (ОПАСНО, может изменить сеть/доступ)"]="/etc: system configs (DANGEROUS, may change network/access)"
 _I18N["/etc/hosts уже содержит %s %s"]="/etc/hosts already contains %s %s"
-_I18N["/etc/hosts: строка «%s» даёт серверу другое имя, закомментирована."]="/etc/hosts: line «%s» gives the server a different name, commented out."
+_I18N["/etc/hosts: строка «%s» сбивает имя сервера, закомментирована."]="/etc/hosts: line «%s» confuses the server name, commented out."
 _I18N["/etc/timezone приведён к поясу системы: %s"]="/etc/timezone set to the system time zone: %s"
 _I18N["/tmp/ispconfig.tar.gz — не валидный tar.gz. Повторите с корректным архивом."]="/tmp/ispconfig.tar.gz is not a valid tar.gz. Retry with a correct archive."
 _I18N["/usr/local/ispconfig (конфиг панели)"]="/usr/local/ispconfig (panel config)"
