@@ -156,6 +156,12 @@ stage_preflight() {
 	declare -F _tune_kernel_perf >/dev/null && _tune_kernel_perf
 	# --- IPv6 у хостера не ходит наружу → IPv4 первым (до любых загрузок) ---
 	declare -F _ipv6_egress_fix >/dev/null && _ipv6_egress_fix
+	# --- DNS-резолверы: неработающие из resolv.conf заменить (до любых загрузок) ---
+	if declare -F resolvers_apply >/dev/null; then
+		[[ -n "${DNS_RESOLVERS:-}" ]] || config_set DNS_RESOLVERS auto
+		ui_step "DNS-резолверы сервера"
+		resolvers_apply
+	fi
 
 	# --- Hostname / FQDN ---
 	if [[ -n "$fqdn" && "$fqdn" == *.* ]]; then

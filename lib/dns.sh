@@ -28,6 +28,9 @@ stage_dns() {
 	sys_run "Автозагрузка BIND9" systemctl enable --now named || \
 		sys_run "Автозагрузка bind9" systemctl enable --now bind9
 
+	# свой named теперь отвечает: если резолверы ставили мы, он встаёт первым
+	declare -F resolvers_apply >/dev/null && resolvers_apply keep
+
 	ui_success "BIND9 установлен (зоны создаст ISPConfig при configure_dns=y)."
 	log "dns: bind9 установлен, ожидает configure_dns в ISPConfig"
 	return 0

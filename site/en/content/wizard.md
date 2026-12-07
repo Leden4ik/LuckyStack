@@ -30,6 +30,7 @@ Questions come in groups. If a part is not selected, the questions about it are 
 | Question | Default | Notes |
 |---|---|---|
 | Server name and time zone | from the system | The full name with an A record. If the hosting provider already set a name, the wizard fills it in. The time zone is set at once in the system, PHP, MariaDB and ISPConfig |
+| DNS resolvers | working ones | Asked only if a resolver in resolv.conf does not answer. You can replace them with working ones, give your own addresses or leave them alone |
 | Install profile | Web + mail | Minimal, Web + mail, Full or Custom. A profile pre-selects components, they can be adjusted |
 | Web server | nginx | nginx is built from source with HTTP/3 and Brotli. Apache is installed from packages, understands `.htaccess` and has a WAF. For Apache the wizard then asks where to install it from and which WAF mode to use, see [Apache](apache.md) |
 | nginx branch | stable | mainline gets new features earlier |

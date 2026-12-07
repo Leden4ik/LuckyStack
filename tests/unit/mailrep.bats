@@ -5,7 +5,7 @@ load helpers
 
 setup() {
 	export LC_ALL=C.UTF-8
-	load_libs mailrep
+	load_libs core mailrep
 	SERVER_FQDN="mail.example.net"
 	MAILREP_IP_LISTS="zen.spamhaus.org bl.spamcop.net"
 	# сервер 203.0.113.5, локальный BIND есть и отвечает Spamhaus

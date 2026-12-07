@@ -72,6 +72,8 @@ luckyctl $(version_of "$SS"), команда LuckyStack
   add-php [X.Y]            добавить версию PHP
   remove-php [X.Y]         удалить версию PHP (не даст удалить ту, на которой сайты)
   timezone [пояс]          сменить часовой пояс везде, например Europe/Moscow
+  resolvers [auto|local|keep|адреса]
+                           проверить DNS-резолверы сервера или задать их
 
 Данные
   backup                   сделать бэкап сейчас
@@ -122,6 +124,8 @@ Maintenance
   add-php [X.Y]            add a PHP version
   remove-php [X.Y]         remove a PHP version (won't remove one that sites use)
   timezone [zone]          change the time zone everywhere, for example Europe/Berlin
+  resolvers [auto|local|keep|IP...]
+                           check the server's DNS resolvers or set them
 
 Data
   backup                   make a backup now
@@ -234,6 +238,7 @@ case "$cmd" in
 
 	add-php)      need_root "$cmd"; run_ss --add-php "$@" ;;
 	timezone)     need_root "$cmd"; run_ss --timezone "$@" ;;
+	resolvers)    need_root "$cmd"; run_ss --resolvers "$@" ;;
 
 	rollback)
 		need_root "$cmd"

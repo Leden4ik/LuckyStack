@@ -27,6 +27,9 @@ Any command can be run once in the other language, the `--lang` key goes anywher
 | remove-php 8.3 | Remove a PHP version. A version that has sites on it, including sites on the default PHP, cannot be removed |
 | fix-world-writable | Remove write access for everyone from files in /etc, /usr/local and /var/www. The old permissions are saved, to bring them back: `fix-world-writable --revert FILE` |
 | timezone Europe/Moscow | Change the time zone in the system, PHP, MariaDB, ISPConfig and cron |
+| resolvers | Show which DNS resolvers from resolv.conf answer |
+| resolvers auto | Replace broken resolvers with working ones (the local named first, if there is one) |
+| resolvers 1.1.1.1 77.88.8.8 | Set your own resolvers, the first three are used. `keep` stops touching resolv.conf |
 | adopt | Add backup, notifications and protection to a server that was set up by hand |
 | diagnostics | Collect an archive for troubleshooting, without passwords and keys |
 | uninstall | Remove components. Data stays, with `--purge` it is removed too |

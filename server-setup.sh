@@ -90,6 +90,8 @@ PHP_ADD_ARG=""     # версия для --add-php (пусто — выбор и
 PHP_REMOVE_ARG=""  # версия для --remove-php (пусто — выбор из списка)
 DO_TIMEZONE=0      # сменить часовой пояс везде (система, PHP, MariaDB, cron) и выйти
 TZ_ARG=""          # зона для --timezone (пусто — спросить)
+DO_RESOLVERS=0     # проверить или сменить DNS-резолверы (resolv.conf) и выйти
+RES_ARG=""         # auto|local|keep|адреса для --resolvers (пусто — только показать)
 DO_SELF_UPDATE=0   # обновить сам установщик с GitHub (git/curl) и выйти
 DO_CHECK_UPDATE=0  # сверить версию с GitHub (без изменений) и выйти
 DO_INSTALL_CODE=0  # поставить эту копию кода новым выпуском в /opt/luckystack
@@ -138,6 +140,8 @@ Flags:
                    registered in ISPConfig). Without X.Y — pick interactively
   --remove-php     Remove SELECTED PHP versions (interactive, with guards: won't remove
                    the panel/CLI-default/site-used version; cleans apt + ISPConfig)
+  --resolvers [auto|local|keep|IP...]
+                   Check the DNS resolvers in resolv.conf or set them (DNS_RESOLVERS)
   --timezone [TZ]  Change the time zone everywhere: system, every PHP version (FPM and
                    CLI), MariaDB, cron, logs. Without TZ — asks interactively
   --lang <code>    CLI interface language (ru by default; en). ISPConfig panels
@@ -186,6 +190,8 @@ LuckyStack v$VERSION, установщик сервера
                    регистрация в ISPConfig). Без версии — выбор из списка
   --remove-php     Удалить ВЫБРАННЫЕ версии PHP (интерактивно, с защитой: не даёт снести
                    версию панели/CLI-дефолт/используемую сайтом; чистит apt + ISPConfig)
+  --resolvers [auto|local|keep|адреса]
+                   Проверить DNS-резолверы в resolv.conf или задать их (DNS_RESOLVERS)
   --timezone [пояс] Сменить часовой пояс везде: система, все версии PHP (FPM и CLI),
                    MariaDB, cron, журналы. Без пояса — спросит
   --lang <код>     Язык интерфейса CLI (ru по умолч.; en). Панели ISPConfig
@@ -226,6 +232,8 @@ while (($#)); do
 		--add-php)     DO_PHP_ADD=1; if [[ "${2:-}" =~ ^[0-9]+\.[0-9]+$ ]]; then PHP_ADD_ARG="$2"; shift; fi ;;
 		--remove-php)  DO_PHP_REMOVE=1; if [[ "${2:-}" =~ ^[0-9]+\.[0-9]+$ ]]; then PHP_REMOVE_ARG="$2"; shift; fi ;;
 		--timezone)    DO_TIMEZONE=1; if [[ -n "${2:-}" && "${2:-}" != --* ]]; then TZ_ARG="$2"; shift; fi ;;
+		--resolvers)   DO_RESOLVERS=1
+		               while [[ -n "${2:-}" && "${2:-}" != --* ]]; do RES_ARG="${RES_ARG:+$RES_ARG }$2"; shift; done ;;
 		--self-update) DO_SELF_UPDATE=1 ;;
 		--check-update) DO_CHECK_UPDATE=1 ;;
 		--install-code) DO_INSTALL_CODE=1 ;;
@@ -239,7 +247,7 @@ done
 # --- Валидация взаимоисключающих режимов/флагов ------------------------------
 # (до загрузки библиотек — поэтому обычный echo, а не ui_*)
 _modes=0
-for _m in "$DO_STATUS" "$DO_HEALTHCHECK" "$DO_SECREL" "$DO_MAILREP" "$DO_SITES" "$DO_WW_FIX" "$DO_CHANGES" "$DO_DIAGNOSTICS" "$DO_RESTORE" "$DO_UPDATE" "$DO_ROLLBACK" "$DO_ADOPT" "$DO_UNINSTALL" "$DO_PHP_REMOVE" "$DO_PHP_ADD" "$DO_TIMEZONE" "$DO_SELF_UPDATE" "$DO_CHECK_UPDATE" "$DO_INSTALL_CODE"; do
+for _m in "$DO_STATUS" "$DO_HEALTHCHECK" "$DO_SECREL" "$DO_MAILREP" "$DO_SITES" "$DO_WW_FIX" "$DO_CHANGES" "$DO_DIAGNOSTICS" "$DO_RESTORE" "$DO_UPDATE" "$DO_ROLLBACK" "$DO_ADOPT" "$DO_UNINSTALL" "$DO_PHP_REMOVE" "$DO_PHP_ADD" "$DO_TIMEZONE" "$DO_RESOLVERS" "$DO_SELF_UPDATE" "$DO_CHECK_UPDATE" "$DO_INSTALL_CODE"; do
 	(( _m )) && (( _modes++ ))
 done
 if (( _modes > 1 )); then
@@ -288,7 +296,7 @@ type i18n_load >/dev/null 2>&1 && i18n_load "${UI_LANG:-ru}"
 # Этапы, реализованные в отдельных native-модулях. Подключаем те, что существуют;
 # для ещё не реализованных этапов остаются заглушки ниже.
 # nginx.sh/apache.sh подключаются до webserver.sh (он диспетчеризует к ним).
-for _stage_lib in changes preflight database nginx apache webserver php nodejs dbtools monit \
+for _stage_lib in changes resolvers preflight database nginx apache webserver php nodejs dbtools monit \
                    mail rspamd dns ftp ssl security webmail ispconfig \
                    hostcert rcplugins maildeliver mailsni tuning backup malware notify \
                    sitecheck update secrel mailrep healthcheck uninstall; do
@@ -1040,6 +1048,29 @@ run_wizard() {
 	done
 	config_set TIMEZONE "$UI_INPUT"
 
+	# --- DNS-резолверы: спрашиваем, только если какой-то из resolv.conf не отвечает ---
+	config_set DNS_RESOLVERS "${DNS_RESOLVERS:-auto}"
+	if declare -F _res_probe >/dev/null && command -v dig >/dev/null 2>&1; then
+		local _rbad="" _rns
+		for _rns in $(_res_upstream | head -3); do [[ "$(_res_probe "$_rns")" == ok ]] || _rbad+=" ${_rns}"; done
+		if [[ -n "$_rbad" ]]; then
+			local _rdef="1.1.1.1 8.8.8.8 77.88.8.8"
+			[[ " ${COMPONENTS:-} " == *" dns "* ]] && _rdef="127.0.0.1 1.1.1.1 77.88.8.8"
+			ui_box_top "DNS-резолверы"
+			ui_box_line "Не отвечают резолверы из resolv.conf:${_rbad}"
+			ui_box_line "Система обходит их по очереди, но проверки почты и Spamhaus получают отказ."
+			ui_box_bottom
+			ui_menu "Чем заменить неработающие резолверы" 1 				"Рабочими: ${_rdef} (рекомендуется)" 				"Своим списком адресов" 				"Не трогать resolv.conf"
+			case "$UI_MENU_CHOICE" in
+				2)
+					ui_input_validated "Адреса резолверов через пробел (до трёх)" "${_rdef}" 						'^[0-9a-fA-F:.]+( [0-9a-fA-F:.]+){0,2}$' "Нужны IP-адреса через пробел, не больше трёх."
+					config_set DNS_RESOLVERS "$UI_INPUT" ;;
+				3) config_set DNS_RESOLVERS keep ;;
+				*) [[ " ${COMPONENTS:-} " == *" dns "* ]] && config_set DNS_RESOLVERS local || config_set DNS_RESOLVERS auto ;;
+			esac
+		fi
+	fi
+
 	# --- Firewall ---
 	# CrowdSec = авто-баны по IP (анализ логов), UFW = закрытые порты (default-deny).
 	# Это РАЗНЫЕ слои и работают вместе (ufw=порты, crowdsec=IP-баны) — связка надёжнее.
@@ -1741,6 +1772,13 @@ main() {
 		config_load || true
 		if declare -F run_php_remove >/dev/null; then ch_run "remove-php${PHP_REMOVE_ARG:+ $PHP_REMOVE_ARG}" run_php_remove; exit $?; fi
 		ui_error "lib/php.sh не подключён."; exit 1
+	fi
+
+	# DNS-резолверы: показать или задать (DNS_RESOLVERS)
+	if ((DO_RESOLVERS)); then
+		config_load || true
+		if declare -F run_resolvers_mode >/dev/null; then ch_run "resolvers${RES_ARG:+ $RES_ARG}" run_resolvers_mode; exit $?; fi
+		ui_error "lib/resolvers.sh не подключён."; exit 1
 	fi
 
 	# Смена часового пояса везде (система, PHP, MariaDB, cron) — пишет в систему, нужен root
