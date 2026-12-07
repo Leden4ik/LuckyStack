@@ -39,7 +39,7 @@ _mailrep_ip() {
 	local ip fqdn="$1"
 	ip="$(ip -4 route get 1.1.1.1 2>/dev/null | grep -oE 'src [0-9.]+' | awk '{print $2; exit}')"
 	if [[ -z "$ip" || "$ip" =~ ^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.) ]]; then
-		ip="$(_mailrep_q "" "$fqdn" | head -1)"
+		ip="$(ls_dig -4 +short +time=3 +tries=1 A "$fqdn" | grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' | head -1)"
 	fi
 	echo "$ip"
 }
@@ -75,14 +75,14 @@ _mailrep_ptr() {
 	local ip="$1" fqdn="$2" ptr q fwd
 	for q in "" -4; do
 		# shellcheck disable=SC2086  # q пустой или «-4»
-		ptr="$(dig $q +short +time=3 +tries=1 -x "$ip" 2>/dev/null | grep -E '^[A-Za-z0-9_.-]+\.?$' | sed 's/\.$//' | head -1)"
+		ptr="$(ls_dig $q +short +time=3 +tries=1 -x "$ip" | grep -E '^[A-Za-z0-9_.-]+\.?$' | sed 's/\.$//' | head -1)"
 		[[ -n "$ptr" ]] && break
 	done
 	if [[ -z "$ptr" ]]; then
 		echo "warn|PTR для ${ip} не задан: попросите хостера выставить ${fqdn}, без этого почту режут"
 		return
 	fi
-	fwd="$(_mailrep_q "" "$ptr")"
+	fwd="$(ls_dig -4 +short +time=3 +tries=1 A "$ptr" | grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$')"
 	if ! grep -qxF "$ip" <<<"$fwd"; then
 		echo "warn|PTR ${ip} → ${ptr}, но ${ptr} не указывает обратно на ${ip}"
 	elif [[ "${ptr,,}" != "${fqdn,,}" ]]; then

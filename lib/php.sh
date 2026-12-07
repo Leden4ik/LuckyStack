@@ -442,7 +442,10 @@ run_php_add() {
 
 	# PHP_VERSIONS в setup.conf: добавить новые
 	local list="${PHP_VERSIONS:-}"
-	for v in $added; do [[ " $list " == *" $v "* ]] || list="${list:+$list }$v"; done
+	for v in $added; do
+		dpkg -l "php${v}-fpm" 2>/dev/null | grep -q '^ii' || continue   # пакеты не встали
+		[[ " $list " == *" $v "* ]] || list="${list:+$list }$v"
+	done
 	declare -F config_set >/dev/null && config_set PHP_VERSIONS "$list"
 	PHP_VERSIONS="$list"
 
@@ -554,6 +557,13 @@ run_php_remove() {
 		log "php-remove: PHP ${v} purged"
 		rm_list="${rm_list} ${v}"
 	done
+	# убрать удалённые из PHP_VERSIONS, иначе этап PHP при update поставит их обратно
+	if [[ -n "${rm_list// }" && -n "${PHP_VERSIONS:-}" ]] && declare -F config_set >/dev/null; then
+		local keep="" _v
+		for _v in ${PHP_VERSIONS:-}; do [[ " $rm_list " == *" $_v "* ]] || keep="${keep:+$keep }$_v"; done
+		config_set PHP_VERSIONS "$keep"
+		PHP_VERSIONS="$keep"
+	fi
 	systemctl reload nginx >>"$SETUP_LOG" 2>&1 || true
 	local left="" _d
 	for _d in /etc/php/[0-9]*.[0-9]*/; do [[ -d "$_d" ]] && left+="$(basename "$_d") "; done

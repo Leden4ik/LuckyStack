@@ -479,12 +479,15 @@ run_wizard() {
 	local -a _phpitems=(); local _vv _lbl
 	for _vv in 8.6 8.5 8.4 8.3 8.2 8.1 8.0 7.4; do
 		_lbl="PHP $_vv"
-		[[ "$_vv" == "8.3" ]] && _lbl+=" (рекомендуется)"
-		[[ "$_vv" == "7.4" ]] && _lbl+=" (legacy)"
+		case "$_vv" in
+			8.4) _lbl+=" (рекомендуется)" ;;
+			8.2) _lbl+=" (поддержка до 31.12.2026)" ;;
+			8.1|8.0|7.4) _lbl+=" (legacy)" ;;
+		esac
 		[[ -n "$_native_php" && "$_vv" == "$_native_php" ]] && _lbl+=" — нужна панели ISPConfig"
 		_phpitems+=("$_vv" "$_lbl")
 	done
-	ui_checklist "Версии PHP для установки (FPM)" "8.3${_native_php:+,$_native_php}" "${_phpitems[@]}"
+	ui_checklist "Версии PHP для установки (FPM)" "8.4${_native_php:+,$_native_php}" "${_phpitems[@]}"
 	# Гарантия: нативная версия панели ВСЕГДА в списке (иначе панель ISPConfig отдаст 502).
 	local _phpsel="$UI_CHECK_RESULT"
 	if [[ -n "$_native_php" && " $_phpsel " != *" $_native_php "* ]]; then
@@ -499,13 +502,13 @@ run_wizard() {
 	local _php_sel=()
 	for _v in $UI_CHECK_RESULT; do _php_sel+=("$_v"); done
 	if ((${#_php_sel[@]} <= 1)); then
-		php_default="${_php_sel[0]:-8.3}"
+		php_default="${_php_sel[0]:-8.4}"
 	else
-		# рекомендация: 8.3 если выбрана; иначе самая новая НЕ 8.6 (совместимость
-		# большинства приложений); иначе самая новая
+		# рекомендация: 8.4 если выбрана (исправления безопасности до конца 2028); иначе самая
+		# новая НЕ 8.6 (совместимость большинства приложений); иначе самая новая
 		local _rec=1 _i _labels=()
 		for _i in "${!_php_sel[@]}"; do
-			if [[ "${_php_sel[$_i]}" == "8.3" ]]; then _rec=$((_i + 1)); break; fi
+			if [[ "${_php_sel[$_i]}" == "8.4" ]]; then _rec=$((_i + 1)); break; fi
 			if [[ "${_php_sel[$_i]}" != "8.6" && $_rec -eq 1 && "${_php_sel[0]}" == "8.6" ]]; then
 				_rec=$((_i + 1))
 			fi
@@ -513,9 +516,10 @@ run_wizard() {
 		for _v in "${_php_sel[@]}"; do
 			local _l="PHP ${_v}"
 			case "$_v" in
-				8.3) _l+=" (рекомендуется — максимальная совместимость)" ;;
+				8.4) _l+=" (рекомендуется — исправления безопасности до конца 2028)" ;;
 				8.6) _l+=" (новейшая; часть приложений ещё не поддерживает)" ;;
-				7.4) _l+=" (legacy — только для старых приложений)" ;;
+				8.2) _l+=" (поддержка до 31.12.2026)" ;;
+				8.1|8.0|7.4) _l+=" (legacy — только для старых приложений)" ;;
 			esac
 			_labels+=("$_l")
 		done
@@ -527,7 +531,7 @@ run_wizard() {
 		ui_menu "Версия PHP по умолчанию" "$_rec" "${_labels[@]}"
 		php_default="${_php_sel[$((UI_MENU_CHOICE - 1))]}"
 	fi
-	config_set PHP_DEFAULT "${php_default:-8.3}"
+	config_set PHP_DEFAULT "${php_default:-8.4}"
 
 	# --- Системный php в консоли/cron (можно отвязать от версии сайтов) ---
 	# По умолчанию = PHP_DEFAULT. Все версии остаются доступны явно (php8.2, php8.3…).
@@ -1316,7 +1320,7 @@ show_config_summary() {
 	ui_box_line "Redis:         ${UI_W}$([[ "${INSTALL_REDIS:-y}" == "y" ]] && echo "$(t "вкл")" || echo "$(t "выкл")")${UI_NC}"
 	ui_box_line "Компоненты:    ${UI_W}${COMPONENTS:-—}${UI_NC}"
 	[[ " ${COMPONENTS:-} " == *" webmail "* ]] && \
-		ui_box_line "Roundcube:     ${UI_W}$([[ "${RC_SOURCE:-upstream}" == "debian" ]] && echo "$(t "пакет Debian")" || echo "$(t "с сайта разработчиков, ветка") ${RC_BRANCH:-1.6}")${UI_NC}"
+		ui_box_line "Roundcube:     ${UI_W}$([[ "${RC_SOURCE:-upstream}" == "debian" ]] && echo "$(t "пакет Debian")" || echo "$(t "с сайта разработчиков, ветка") ${RC_BRANCH:-1.7}")${UI_NC}"
 	local _utn; _utn=$(echo ${UTILS:-} | wc -w)
 	ui_box_line "Утилиты:       ${UI_W}${_utn} выбрано${UI_NC} (${UTILS:-—})"
 	ui_box_line "FQDN:          ${UI_W}${SERVER_FQDN:-—}${UI_NC}"
@@ -1734,6 +1738,7 @@ main() {
 	# Удаление выбранных версий PHP (интерактивно, с защитой) — пишет в систему, нужен root
 	if ((DO_PHP_REMOVE)); then
 		require_root
+		config_load || true
 		if declare -F run_php_remove >/dev/null; then ch_run "remove-php${PHP_REMOVE_ARG:+ $PHP_REMOVE_ARG}" run_php_remove; exit $?; fi
 		ui_error "lib/php.sh не подключён."; exit 1
 	fi

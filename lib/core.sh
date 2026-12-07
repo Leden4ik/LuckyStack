@@ -44,6 +44,19 @@ log() {
 	[[ -e "$SETUP_LOG" ]] || ( umask 077; : >"$SETUP_LOG" ) 2>/dev/null || true
 	echo "[$ts] $*" >>"$SETUP_LOG"
 }
+
+# dig по резолверам из resolv.conf по очереди, потом 1.1.1.1 и 8.8.8.8. У части хостеров
+# первые резолверы отвечают REFUSED: glibc переходит к следующему, а dig нет. Аргументы как
+# у dig без @сервера, печатает первый непустой ответ без строк «;;». Не для DNSBL: публичные
+# резолверы Spamhaus не обслуживает.
+ls_dig() {
+	local ns out
+	for ns in $(awk '$1=="nameserver"{print $2}' /etc/resolv.conf 2>/dev/null) 1.1.1.1 8.8.8.8; do
+		out="$(dig "@$ns" "$@" 2>/dev/null | grep -v '^;')"
+		[[ -n "$out" ]] && { printf '%s\n' "$out"; return 0; }
+	done
+	return 1
+}
 # Старые записи setup.log могли сохранить пароли открытым текстом: новые config_set уже скрывает.
 _log_scrub_secrets() {
 	local f
@@ -233,9 +246,21 @@ apt_install() {
 	# висит ~2 мин на каждой попытке скачивания — ограничиваем 30 секундами.
 	# shellcheck disable=SC2086
 	# APT_NO_RECOMMENDS=1 перед вызовом — без рекомендуемых пакетов (см. phpMyAdmin в dbtools.sh)
-	ui_spin "Установка пакетов: ${pkgs}" apt-get install -y -qq ${APT_NO_RECOMMENDS:+--no-install-recommends} \
-		-o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o Acquire::Retries=2 \
-		-o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef $pkgs
+	# Если зеркало недоступно дольше, чем покрывают Acquire::Retries (бывало у CDN sury),
+	# повторяем всю установку один раз через 20 секунд.
+	local try rc=0
+	for try in 1 2; do
+		ui_spin "Установка пакетов: ${pkgs}" apt-get install -y -qq ${APT_NO_RECOMMENDS:+--no-install-recommends} \
+			-o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o Acquire::Retries=2 \
+			-o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef $pkgs
+		rc=$?
+		((rc == 0 || try == 2)) && break
+		[[ "$(tail -n 60 "$SETUP_LOG" 2>/dev/null)" == *"Unable to fetch some archives"* ]] || break
+		ui_warn "Не удалось скачать пакеты, повтор через 20 секунд."
+		log "APT: ошибка скачивания, повтор"
+		sleep 20
+	done
+	return "$rc"
 }
 
 # Кодовое имя релиза (bookworm/trixie/jammy…) БЕЗ зависимости от lsb_release:

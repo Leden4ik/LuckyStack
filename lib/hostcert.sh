@@ -110,7 +110,7 @@ stage_hostcert() {
 	local pub dns
 	pub="$(curl -fsS --max-time 8 https://api.ipify.org 2>/dev/null || curl -fsS --max-time 8 https://ifconfig.me 2>/dev/null)"
 	if command -v dig >/dev/null 2>&1; then
-		dns="$(dig +short A "$fqdn" 2>/dev/null | grep -E '^[0-9]+\.' | head -1)"
+		dns="$(ls_dig +short +time=3 +tries=1 A "$fqdn" | grep -E '^[0-9]+\.' | head -1)"
 	else
 		dns="$(getent ahostsv4 "$fqdn" 2>/dev/null | awk '{print $1; exit}')"
 	fi

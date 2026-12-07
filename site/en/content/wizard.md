@@ -35,7 +35,7 @@ Questions come in groups. If a part is not selected, the questions about it are 
 | nginx branch | stable | mainline gets new features earlier |
 | nginx feature set | Recommended | HTTP/3, Brotli, zstd and speedups. Full adds traffic statistics, in Custom the modules are picked by hand |
 | OpenSSL branch | 3.5 LTS | 3.5 is supported until April 2030, 4.1 until November 2027, 4.0 until May 2027 |
-| PHP versions | 8.3 and the system version | Several can be selected, plus the default one. Another version is added later with `luckyctl add-php` |
+| PHP versions | 8.4 and the system version | Several can be selected, plus the default one. Another version is added later with `luckyctl add-php` |
 | Server components | per profile | Mail, antispam, DNS, FTP, phpMyAdmin, PostgreSQL, Node.js |
 | Attack protection | CrowdSec and ufw | CrowdSec with shared attacker lists and ufw with ports closed by default |
 | Panel port | 8080 | Any free port. The panel opens only by the server name, by IP it is closed |

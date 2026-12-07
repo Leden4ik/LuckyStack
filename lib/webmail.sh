@@ -142,7 +142,7 @@ stage_webmail() {
 			ui_info "${UI_D}[dry-run]${UI_NC} apt install roundcube roundcube-mysql (dbconfig в MariaDB)"
 			ui_info "${UI_D}[dry-run]${UI_NC} симлинк /var/www/html/roundcube → /var/lib/roundcube"
 		else
-			ui_info "${UI_D}[dry-run]${UI_NC} Roundcube ${RC_BRANCH:-1.6}.x с сайта разработчиков (подпись GPG) → ${RC_DIR}"
+			ui_info "${UI_D}[dry-run]${UI_NC} Roundcube $(_rcu_branch).x с сайта разработчиков (подпись GPG) → ${RC_DIR}"
 			ui_info "${UI_D}[dry-run]${UI_NC} симлинк /var/www/html/roundcube → ${RC_DIR}"
 		fi
 		ui_info "${UI_D}[dry-run]${UI_NC} apt install awstats webalizer goaccess (для ISPConfig-статистики)"
@@ -284,13 +284,21 @@ RC_FALLBACK_1_6=1.6.22   # если GitHub API недоступен (на 2026-1
 RC_FALLBACK_1_7=1.7.7
 RC_BACKUP_DIR=/var/backups/roundcube
 
+# Ветка, если RC_BRANCH не задан: установленный Roundcube остаётся на своей, новый ставится 1.7
+# (1.6 больше не получает исправлений).
+_rcu_branch() {
+	[[ -n "${RC_BRANCH:-}" ]] && { echo "$RC_BRANCH"; return 0; }
+	local v; v="$(_rcu_version "$RC_DIR")"
+	if [[ -n "$v" ]]; then echo "${v%.*}"; else echo 1.7; fi
+}
+
 _rcu_version() {  # $1 — каталог Roundcube → версия или пусто
 	grep -oE "RCMAIL_VERSION'?,[[:space:]]*'[0-9]+\.[0-9]+\.[0-9]+" "$1/program/include/iniset.php" 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+$'
 }
 
 # Последняя версия ветки RC_BRANCH (1.6 / 1.7) по релизам GitHub; без сети — пин из шапки.
 _rcu_latest() {
-	local br="${RC_BRANCH:-1.6}" v=""
+	local br v=""; br="$(_rcu_branch)"
 	v="$(curl -fsSL --connect-timeout 10 --max-time 30 \
 		"https://api.github.com/repos/roundcube/roundcubemail/releases?per_page=40" 2>/dev/null \
 		| php -r '$b=$argv[1]; $r=json_decode(stream_get_contents(STDIN), true);
@@ -387,7 +395,7 @@ _rcu_install_or_update() {
 		_rcu_link
 		return 0
 	fi
-	ui_step "Roundcube ${RC_BRANCH:-1.6}.x с сайта разработчиков"
+	ui_step "Roundcube $(_rcu_branch).x с сайта разработчиков"
 	_rcu_deps
 	local ver work src
 	ver="$(_rcu_latest)"
@@ -494,7 +502,7 @@ _rcu_update() {
 	cur="$(_rcu_version "$RC_DIR")"; ver="$(_rcu_latest)"
 	[[ -n "$cur" && -n "$ver" ]] || return 0
 	if ! dpkg --compare-versions "$cur" lt "$ver"; then
-		ui_info "Roundcube ${cur} — актуальная версия ветки ${RC_BRANCH:-1.6}."
+		ui_info "Roundcube ${cur} — актуальная версия ветки $(_rcu_branch)."
 		return 0
 	fi
 	ui_step "Обновление Roundcube ${cur} → ${ver}"
@@ -691,7 +699,7 @@ _rcu_migrate_debian() {
 		|| ui_warn "Пакеты Roundcube Debian удалить не удалось — они не используются, можно удалить вручную."
 	_rcu_mysql -NBe "USE roundcube" >/dev/null 2>&1 || ui_warn "БД roundcube недоступна после удаления пакетов — проверьте! Дамп: ${dump}"
 	config_set RC_SOURCE upstream
-	config_set RC_BRANCH "${RC_BRANCH:-1.6}"
+	config_set RC_BRANCH "$(_rcu_branch)"
 	ui_success "Roundcube переведён: ${old:-?} (Debian) → ${ver} (${RC_DIR}). Настройки, плагины и сессии сохранены, дамп БД: ${dump}"
 }
 
@@ -708,7 +716,7 @@ _rcu_update_mode() {
 			return 0
 		fi
 		ui_info "Roundcube стоит из пакета Debian: исправления безопасности там приходят с задержкой."
-		if ! ui_confirm "Перевести Roundcube на версию с сайта разработчиков (ветка ${RC_BRANCH:-1.6}, с сохранением настроек и писем)?" y; then
+		if ! ui_confirm "Перевести Roundcube на версию с сайта разработчиков (ветка $(_rcu_branch), с сохранением настроек и писем)?" y; then
 			config_set RC_SOURCE debian; return 0
 		fi
 	fi

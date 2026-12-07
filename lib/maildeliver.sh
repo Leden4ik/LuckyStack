@@ -173,7 +173,7 @@ stage_maildeliver() {
 		# берём только строку-имя, а без ответа повторяем по IPv4.
 		local ptr q
 		for q in "" -4; do
-			ptr="$(dig $q +short +time=3 +tries=1 -x "$main_ip" 2>/dev/null | grep -E '^[A-Za-z0-9_.-]+\.?$' | sed 's/\.$//' | head -1)"
+			ptr="$(ls_dig $q +short +time=3 +tries=1 -x "$main_ip" | grep -E '^[A-Za-z0-9_.-]+\.?$' | sed 's/\.$//' | head -1)"
 			[[ -n "$ptr" ]] && break
 		done
 		if [[ -z "$ptr" ]]; then
@@ -190,8 +190,8 @@ stage_maildeliver() {
 	# --- 3) Наличие SPF/DMARC в DNS (информативно) ---
 	if command -v dig >/dev/null 2>&1; then
 		local spf dmarc
-		spf="$(dig +short +time=3 +tries=1 TXT "$domain" 2>/dev/null | grep -i 'v=spf1' | head -1)"
-		dmarc="$(dig +short +time=3 +tries=1 TXT "_dmarc.${domain}" 2>/dev/null | grep -i 'v=DMARC1' | head -1)"
+		spf="$(ls_dig +short +time=3 +tries=1 TXT "$domain" | grep -i 'v=spf1' | head -1)"
+		dmarc="$(ls_dig +short +time=3 +tries=1 TXT "_dmarc.${domain}" | grep -i 'v=DMARC1' | head -1)"
 		[[ -n "$spf" ]]   && ui_info "SPF уже опубликован: ${spf}"   || ui_warn "SPF для ${domain} не найден — добавьте (см. ${MAILDELIVER_RECORDS})."
 		[[ -n "$dmarc" ]] && ui_info "DMARC уже опубликован: ${dmarc}" || ui_warn "DMARC для ${domain} не найден — добавьте (см. ${MAILDELIVER_RECORDS})."
 	fi

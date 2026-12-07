@@ -15,32 +15,73 @@ _dbadmin_tool() {
 }
 
 # --- Adminer: один PHP-файл, MariaDB+PostgreSQL, работает под nginx+PHP-FPM ----
+# Версия закреплена, файл берётся с GitHub-релизов и сверяется по sha256 (подписи у Adminer нет).
+# Новая версия: скачать adminer-X.php с GitHub и с adminer.org/latest.php, суммы должны совпасть.
+ADMINER_VER="6.3.2"
+ADMINER_SHA256="ce483970a327d069b1e07e979b1e5fe201f5ba831a6f133b16edb8e404fc8ee3"
+ADMINER_FILE=/var/www/html/adminer/index.php
+
+_adminer_installed_ver() { grep -m1 -oP '@version \K[0-9.]+' "$ADMINER_FILE" 2>/dev/null; }
+
+# Скачать закреплённую версию во временный файл и сверить сумму; печатает путь к файлу.
+_adminer_fetch() {
+	local t got
+	t="$(mktemp)" || return 1
+	if ! timeout 120 curl -fsSL --retry 2 --max-time 90 -o "$t" \
+		"https://github.com/vrana/adminer/releases/download/v${ADMINER_VER}/adminer-${ADMINER_VER}.php" 2>>"$SETUP_LOG"; then
+		rm -f "$t"; ui_warn "Не удалось скачать Adminer ${ADMINER_VER} (сеть/таймаут)."; return 1
+	fi
+	got="$(sha256sum "$t" | awk '{print $1}')"
+	if [[ "$got" != "$ADMINER_SHA256" ]]; then
+		rm -f "$t"; ui_warn "Adminer ${ADMINER_VER}: контрольная сумма не совпала, файл не ставлю."
+		log "adminer: sha256 $got, ждали $ADMINER_SHA256"; return 1
+	fi
+	echo "$t"
+}
+
+_adminer_put() {  # $1 — проверенный временный файл
+	mkdir -p "$(dirname "$ADMINER_FILE")"
+	install -o www-data -g www-data -m 0644 "$1" "$ADMINER_FILE.new" && mv -f "$ADMINER_FILE.new" "$ADMINER_FILE"
+	local rc=$?
+	rm -f "$1"
+	return $rc
+}
+
 _install_adminer() {
 	if [[ "${DRY_RUN:-0}" == "1" ]]; then
-		ui_info "${UI_D}[dry-run]${UI_NC} Adminer → /var/www/html/adminer/index.php (+ php-pgsql)"
+		ui_info "${UI_D}[dry-run]${UI_NC} Adminer ${ADMINER_VER} → ${ADMINER_FILE} (+ php-pgsql)"
 		return 0
 	fi
-	mkdir -p /var/www/html/adminer
-	if [[ ! -f /var/www/html/adminer/index.php ]]; then
-		ui_step "Установка Adminer (веб-админка БД, один файл)"
-		if ! timeout 60 bash -c "wget -qO /var/www/html/adminer/index.php --timeout=30 --tries=2 https://www.adminer.org/latest.php" \
-			|| [[ ! -s /var/www/html/adminer/index.php ]]; then
-			ui_warn "Не удалось скачать Adminer (сеть/таймаут)."
-			return 1
-		fi
-		chown -R www-data:www-data /var/www/html/adminer 2>/dev/null || true
-	else
+	local t
+	if [[ -s "$ADMINER_FILE" ]]; then
 		ui_info "Adminer уже установлен."
+	else
+		ui_step "Установка Adminer ${ADMINER_VER} (веб-админка БД, один файл)"
+		t="$(_adminer_fetch)" || return 1
+		_adminer_put "$t" || { ui_warn "Не удалось записать ${ADMINER_FILE}."; return 1; }
 	fi
 	ui_success "Adminer → http://<server>/adminer/ (MariaDB + PostgreSQL)"
-	log "adminer: /var/www/html/adminer/index.php"
+	log "adminer: $ADMINER_FILE $(_adminer_installed_ver)"
 	return 0
+}
+
+# Для luckyctl update: Adminer, поставленный раньше, обновляется до закреплённой версии.
+_adminer_update() {
+	[[ -f "$ADMINER_FILE" ]] || { ui_info "Adminer не установлен."; return 0; }
+	local cur t
+	cur="$(_adminer_installed_ver)"
+	if [[ "$cur" == "$ADMINER_VER" ]]; then ui_info "Adminer ${cur}: обновлять нечего."; return 0; fi
+	t="$(_adminer_fetch)" || return 1
+	# копия прежней версии вне веб-каталога
+	mkdir -p /var/backups/luckystack && cp -p "$ADMINER_FILE" "/var/backups/luckystack/adminer-${cur:-old}.php" 2>/dev/null || true
+	_adminer_put "$t" || { ui_warn "Не удалось записать ${ADMINER_FILE}."; return 1; }
+	ui_success "Adminer ${cur:-?} → ${ADMINER_VER}"
 }
 
 # Драйвер PostgreSQL для PHP версии по умолчанию (нужен Adminer'у для PostgreSQL)
 _ensure_php_pgsql() {
-	[[ "${DRY_RUN:-0}" == "1" ]] && { ui_info "${UI_D}[dry-run]${UI_NC} php${PHP_DEFAULT:-8.3}-pgsql"; return 0; }
-	local v="${PHP_DEFAULT:-8.3}"
+	[[ "${DRY_RUN:-0}" == "1" ]] && { ui_info "${UI_D}[dry-run]${UI_NC} php${PHP_DEFAULT:-8.4}-pgsql"; return 0; }
+	local v="${PHP_DEFAULT:-8.4}"
 	dpkg -l "php${v}-pgsql" 2>/dev/null | grep -q '^ii' && return 0
 	apt_install "php${v}-pgsql"
 	systemctl reload "php${v}-fpm" >>"$SETUP_LOG" 2>&1 || systemctl restart "php${v}-fpm" >>"$SETUP_LOG" 2>&1 || true
@@ -135,7 +176,7 @@ PHP
 # НЕ затрагиваются. Идемпотентно.
 _dbadmin_php_limits() {
 	[[ "${DRY_RUN:-0}" == "1" ]] && { ui_info "${UI_D}[dry-run]${UI_NC} PHP-лимиты импорта (upload/post 256M) для веб-админки БД"; return 0; }
-	local v="${PHP_DEFAULT:-8.3}"
+	local v="${PHP_DEFAULT:-8.4}"
 	local ini="/etc/php/${v}/fpm/conf.d/99-luckystack-dbadmin.ini"
 	[[ -d "/etc/php/${v}/fpm/conf.d" ]] || return 0
 	cat >"$ini" <<'INI'

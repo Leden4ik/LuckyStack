@@ -360,7 +360,7 @@ run_healthcheck() {
 		_hc_warn "FQDN ${fqdn} не резолвится (проверьте /etc/hosts и DNS)"
 	fi
 	if command -v dig >/dev/null 2>&1; then
-		local pub; pub="$(dig +short +time=3 +tries=1 "$fqdn" A 2>/dev/null | grep -E '^[0-9]' | head -1)"
+		local pub; pub="$(ls_dig +short +time=3 +tries=1 "$fqdn" A | grep -E '^[0-9]' | head -1)"
 		[[ -n "$pub" ]] && ui_box_line "  ${UI_D}публичная A-запись: ${pub}${UI_NC}"
 	fi
 	if grep -qsxF "${IPV6_GAI_MARK:-# luckystack: ipv4-first}" /etc/gai.conf; then

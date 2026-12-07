@@ -241,6 +241,7 @@ run_update_mode() {
 		declare -F _php_security_ini >/dev/null && _upd_run "Безопасные настройки PHP (сессии, OPcache)" _php_security_ini
 		declare -F _php_drop_stray >/dev/null && _upd_run "Убрать лишнюю версию PHP, притянутую зависимостями" _php_drop_stray
 		declare -F _php_pin_meta >/dev/null && _upd_run "Метапакеты PHP: закрепить на своей ветке" _php_pin_meta
+		declare -F _adminer_update >/dev/null && _upd_run "Adminer: закреплённая версия с проверкой суммы" _adminer_update
 		declare -F _rcu_update_mode >/dev/null && _upd_run "Roundcube: версия разработчиков (обновление / переезд с пакета Debian)" _rcu_update_mode
 		declare -F _rcu_fix_smtp >/dev/null && _upd_run "Roundcube: отправка писем через STARTTLS (587)" _rcu_fix_smtp
 		declare -F _rc_fix_plugin_perms >/dev/null && _upd_run "Roundcube: плагины ISPConfig (права конфигов, адрес API)" _rc_fix_plugin_perms

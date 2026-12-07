@@ -978,8 +978,10 @@ HTML
 	# Каталог доп. location'ов default-сервера: сюда другие этапы кладут правила
 	# (напр. dbtools — ограничение доступа к /phpmyadmin). Пустой include безопасен.
 	mkdir -p /etc/nginx/snippets/default-locations
-	local quic=""
-	[[ "$NGX_HTTP3" == "y" ]] && quic=$'\n    listen 443 quic reuseport;\n    add_header alt-svc \'h3=":443"; ma=86400\';'
+	# NGX_HTTP3 задаётся только на этапе сборки, при update смотрим на сам nginx
+	local quic="" h3="${NGX_HTTP3:-}"
+	[[ -n "$h3" ]] || { [[ "$(nginx -V 2>&1)" == *--with-http_v3_module* ]] && h3=y || h3=n; }
+	[[ "$h3" == "y" ]] && quic=$'\n    listen 443 quic reuseport;\n    add_header alt-svc \'h3=":443"; ma=86400\';'
 	# Поведение default-сервера на :80 по IP / неизвестному домену (HTTP_IP_POLICY):
 	#   landing  — отдавать /var/www/html (roundcube/phpmyadmin по IP) [по умолчанию]
 	#   redirect — 301 на SERVER_FQDN (если публичный)

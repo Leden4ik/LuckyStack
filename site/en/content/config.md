@@ -26,7 +26,7 @@ All the wizard answers are kept in `/etc/luckystack/setup.conf`. It can be edite
 | NGX_QUIC_RETRY | y, n | Client address validation for HTTP/3, protects against address spoofing |
 | NGX_TIGHT_TIMEOUTS | y, n | Short client timeouts |
 | HTTP_IP_POLICY | landing, redirect, deny | What to serve on port 80 for the IP or a foreign name: a start page, a redirect to the server name, or nothing |
-| PHP_DEFAULT | 8.3 | Default PHP version for new sites and service pages |
+| PHP_DEFAULT | 8.4 | Default PHP version for new sites and service pages |
 | PHP_CLI_DEFAULT | same as PHP_DEFAULT | What runs as the php command in the console and cron |
 | NODEJS_VERSION | 24, 26, 22 | Node.js version, if Node.js is selected |
 
