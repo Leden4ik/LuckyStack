@@ -1602,6 +1602,8 @@ main_menu() {
 		labels+=("Добавить версию PHP");                            actions+=(phpadd)
 		labels+=("Удалить версии PHP (по выбору)");                 actions+=(phpremove)
 		labels+=("Сменить часовой пояс (система, PHP, MariaDB, cron)"); actions+=(timezone)
+		labels+=("DNS-резолверы: проверить, заменить, задать свои"); actions+=(resolvers)
+		labels+=("IPv6: IPv4 первым или выключить");              actions+=(ipv6)
 		labels+=("Состояние системы (что установлено + версии)");  actions+=(status)
 		labels+=("Проверка здоровья сервера (healthcheck)");       actions+=(health)
 		labels+=("Проверка блокировки почтовых портов хостером");  actions+=(mailports)
@@ -1644,6 +1646,40 @@ main_menu() {
 				ui_pause ;;
 			update)      _menu_run --update ;;
 			timezone)    _menu_run --timezone ;;
+			resolvers)
+				UI_MENU_ZERO="Назад"
+				ui_menu "DNS-резолверы" 1 \
+					"Показать, какие отвечают" \
+					"Заменить неработающие рабочими (auto)" \
+					"Свой BIND первым, за ним публичные (local)" \
+					"Указать свои адреса" \
+					"Больше не трогать resolv.conf (keep)"
+				case "$UI_MENU_CHOICE" in
+					1) _menu_run --resolvers ;;
+					2) _menu_run --resolvers auto ;;
+					3) _menu_run --resolvers local ;;
+					4) ui_input "Адреса через пробел, до трёх (пусто — назад)"
+					   # shellcheck disable=SC2086
+					   [[ -n "$UI_INPUT" ]] && _menu_run --resolvers $UI_INPUT ;;
+					5) _menu_run --resolvers keep ;;
+				esac
+				;;
+			ipv6)
+				UI_MENU_ZERO="Назад"
+				ui_menu "IPv6" 1 \
+					"Показать состояние" \
+					"Как обычно: IPv4 первым, только если IPv6 у хостера не работает (auto)" \
+					"Всегда IPv4 первым, IPv6 не выключать (prefer4)" \
+					"Выключить на интерфейсах, без перезагрузки (off)" \
+					"Выключить в ядре, нужна перезагрузка (kernel)"
+				case "$UI_MENU_CHOICE" in
+					1) _menu_run --ipv6 ;;
+					2) _menu_run --ipv6 auto ;;
+					3) _menu_run --ipv6 prefer4 ;;
+					4) _menu_run --ipv6 off ;;
+					5) ui_confirm "IPv6 выключится в ядре после перезагрузки сервера. Продолжить?" y && _menu_run --ipv6 kernel ;;
+				esac
+				;;
 			phpadd)      _menu_run --add-php ;;
 			phpremove)   _menu_run --remove-php ;;
 			restore)     _menu_run --restore ;;
