@@ -35,6 +35,7 @@ Any command can be run once in the other language, the `--lang` key goes anywher
 | ipv6 off | Disable IPv6 on the interfaces without a reboot |
 | ipv6 kernel | Disable IPv6 in the kernel, a reboot is needed afterwards. Does not work in containers |
 | ipv6 auto | Back to the usual mode, undoing off and kernel |
+| ip-change 1.2.3.4 5.6.7.8 | Move the server to a new IP when the hoster gives you another one: outgoing address, interfaces, hosts, DNS and the server IP in ISPConfig, fail2ban, CrowdSec, rspamd. `--dry-run` shows what will change, `--with-env` also changes the address in site .env files |
 | adopt | Add backup, notifications and protection to a server that was set up by hand |
 | diagnostics | Collect an archive for troubleshooting, without passwords and keys |
 | uninstall | Remove components. Data stays, with `--purge` it is removed too |

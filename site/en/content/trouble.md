@@ -41,6 +41,21 @@ The signature or checksum of the downloaded archive did not match the key alread
 
 If the command says the release has no signed archive, it is a release older than 0.1.6. It is installed only without verification: `SELF_UPDATE_REF=v0.1.5 SELF_UPDATE_ALLOW_UNSIGNED=y luckyctl self-update`.
 
+## The hoster changed the server IP {#ip-change}
+
+This happens when the old address gets blocked or the server moves to another network. The hoster adds a new address and often rewrites /etc/network/interfaces and /etc/hosts itself. Sites are down until DNS points to the new address.
+
+First I look at what will change, then I change it:
+
+```
+luckyctl ip-change 185.184.121.79 185.184.121.91 --dry-run
+luckyctl ip-change 185.184.121.79 185.184.121.91
+```
+
+The new address must already be on an interface. The command makes it the main and outgoing one, fixes hosts, changes the DNS records and the server IP in ISPConfig, trusted IPs, fail2ban, CrowdSec and rspamd. Before the changes it puts a snapshot into /var/backups/luckystack/ip-change-DATE. If the address is in site .env files, it lists them and changes them with `--with-env`.
+
+Two things are left to me: the PTR of the new address (at the hoster, otherwise mail goes to spam) and the glue for ns1 at the registrar. The command reminds me at the end.
+
 ## Notifications do not arrive {#notify}
 
 Press Test on the Notifications page. If it came to Telegram but not to email, look at the mail queue with `mailq` and at the Spam folder. For delivery to outside mailboxes the sender domain needs DKIM and SPF, they are turned on in ISPConfig for the mail domain.

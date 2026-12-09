@@ -94,6 +94,9 @@ DO_RESOLVERS=0     # проверить или сменить DNS-резолве
 RES_ARG=""         # auto|local|keep|адреса для --resolvers (пусто — только показать)
 DO_IPV6=0          # показать или сменить режим IPv6 (IPV6_MODE) и выйти
 IPV6_ARG=""        # auto|prefer4|off|kernel для --ipv6 (пусто — только показать)
+DO_IPCHANGE=0      # сменить внешний IPv4 сервера (--ip-change СТАРЫЙ НОВЫЙ) и выйти
+IPC_OLD=""; IPC_NEW=""
+IPC_WITH_ENV=0     # --with-env: менять адрес и в .env сайтов
 DO_SELF_UPDATE=0   # обновить сам установщик с GitHub (git/curl) и выйти
 DO_CHECK_UPDATE=0  # сверить версию с GitHub (без изменений) и выйти
 DO_INSTALL_CODE=0  # поставить эту копию кода новым выпуском в /opt/luckystack
@@ -146,6 +149,9 @@ Flags:
                    Check the DNS resolvers in resolv.conf or set them (DNS_RESOLVERS)
   --ipv6 [auto|prefer4|off|kernel]
                    IPv6 mode: auto, IPv4 first always, off on interfaces, off in the kernel
+  --ip-change OLD NEW [--with-env]
+                   Move the server to a new IPv4: outgoing address, interfaces, hosts, ISPConfig
+                   DNS and server IP, fail2ban, CrowdSec, rspamd; with --with-env also site .env
   --timezone [TZ]  Change the time zone everywhere: system, every PHP version (FPM and
                    CLI), MariaDB, cron, logs. Without TZ — asks interactively
   --lang <code>    CLI interface language (ru by default; en). ISPConfig panels
@@ -198,6 +204,9 @@ LuckyStack v$VERSION, установщик сервера
                    Проверить DNS-резолверы в resolv.conf или задать их (DNS_RESOLVERS)
   --ipv6 [auto|prefer4|off|kernel]
                    Режим IPv6: auto, всегда IPv4 первым, выключить на интерфейсах, выключить в ядре
+  --ip-change СТАРЫЙ НОВЫЙ [--with-env]
+                   Перевести сервер на новый IPv4: исходящий адрес, interfaces, hosts, DNS и адрес
+                   сервера в ISPConfig, fail2ban, CrowdSec, rspamd; с --with-env ещё .env сайтов
   --timezone [пояс] Сменить часовой пояс везде: система, все версии PHP (FPM и CLI),
                    MariaDB, cron, журналы. Без пояса — спросит
   --lang <код>     Язык интерфейса CLI (ru по умолч.; en). Панели ISPConfig
@@ -241,6 +250,10 @@ while (($#)); do
 		--resolvers)   DO_RESOLVERS=1
 		               while [[ -n "${2:-}" && "${2:-}" != --* ]]; do RES_ARG="${RES_ARG:+$RES_ARG }$2"; shift; done ;;
 		--ipv6)        DO_IPV6=1; if [[ -n "${2:-}" && "${2:-}" != --* ]]; then IPV6_ARG="$2"; shift; fi ;;
+		--ip-change)   DO_IPCHANGE=1
+		               if [[ -n "${2:-}" && "${2:-}" != --* ]]; then IPC_OLD="$2"; shift; fi
+		               if [[ -n "${2:-}" && "${2:-}" != --* ]]; then IPC_NEW="$2"; shift; fi ;;
+		--with-env)    IPC_WITH_ENV=1 ;;
 		--self-update) DO_SELF_UPDATE=1 ;;
 		--check-update) DO_CHECK_UPDATE=1 ;;
 		--install-code) DO_INSTALL_CODE=1 ;;
@@ -306,7 +319,7 @@ type i18n_load >/dev/null 2>&1 && i18n_load "${UI_LANG:-ru}"
 for _stage_lib in changes resolvers ipv6 preflight database nginx apache webserver php nodejs dbtools monit \
                    mail rspamd dns ftp ssl security webmail ispconfig \
                    hostcert rcplugins maildeliver mailsni tuning backup malware notify \
-                   sitecheck update secrel mailrep healthcheck uninstall; do
+                   sitecheck update secrel mailrep healthcheck uninstall ipchange; do
 	[[ -f "$LIB_DIR/${_stage_lib}.sh" ]] && . "$LIB_DIR/${_stage_lib}.sh"
 done
 
@@ -1849,6 +1862,13 @@ main() {
 		config_load || true
 		if declare -F run_ipv6_mode >/dev/null; then ch_run "ipv6${IPV6_ARG:+ $IPV6_ARG}" run_ipv6_mode; exit $?; fi
 		ui_error "lib/ipv6.sh не подключён."; exit 1
+	fi
+
+	# Смена внешнего IPv4 сервера
+	if ((DO_IPCHANGE)); then
+		config_load || true
+		if declare -F run_ipchange_mode >/dev/null; then ch_run "ip-change ${IPC_OLD} ${IPC_NEW}" run_ipchange_mode; exit $?; fi
+		ui_error "lib/ipchange.sh не подключён."; exit 1
 	fi
 
 	# DNS-резолверы: показать или задать (DNS_RESOLVERS)

@@ -77,6 +77,8 @@ luckyctl $(version_of "$SS"), команда LuckyStack
   ipv6 [auto|prefer4|off|kernel]
                            режим IPv6: как обычно, всегда IPv4 первым, выключить
                            на интерфейсах, выключить в ядре (нужна перезагрузка)
+  ip-change СТАРЫЙ НОВЫЙ [--with-env] [--dry-run]
+                           перевести сервер на новый IP, когда хостер выдал другой
 
 Данные
   backup                   сделать бэкап сейчас
@@ -132,6 +134,8 @@ Maintenance
   ipv6 [auto|prefer4|off|kernel]
                            IPv6 mode: as usual, IPv4 first always, off on interfaces,
                            off in the kernel (needs a reboot)
+  ip-change OLD NEW [--with-env] [--dry-run]
+                           move the server to a new IP when the hoster gives you another one
 
 Data
   backup                   make a backup now
@@ -173,6 +177,12 @@ help_for() {
 		           echo "luckyctl backup list    список снимков"
 		           echo "Восстановление: luckyctl restore" ;;
 		log)       echo "luckyctl log [N]   последние N строк журнала установки и обновлений" ;;
+		ip-change) echo "luckyctl ip-change СТАРЫЙ НОВЫЙ [--with-env] [--dry-run] [--unattended]"
+		           echo "Новый адрес уже должен быть на интерфейсе. Делает его основным и исходящим, правит"
+		           echo "/etc/network/interfaces и /etc/hosts, меняет A- и TXT-записи DNS и адрес сервера в ISPConfig,"
+		           echo "setup.conf, fail2ban, CrowdSec, rspamd, Postfix. С --with-env ещё .env сайтов (Laravel: config:cache)."
+		           echo "До правок снимок в /var/backups/luckystack/ip-change-ДАТА. --dry-run показывает, что поменяется."
+		           echo "PTR и glue NS у регистратора остаются за вами, команда о них напомнит." ;;
 		*)         usage ;;
 	esac
 }
@@ -202,6 +212,12 @@ help_for_en() {
 		           echo "luckyctl backup list    list snapshots"
 		           echo "Restore: luckyctl restore" ;;
 		log)       echo "luckyctl log [N]   last N lines of the install and update log" ;;
+		ip-change) echo "luckyctl ip-change OLD NEW [--with-env] [--dry-run] [--unattended]"
+		           echo "The new address must already be on an interface. It becomes the main and outgoing one,"
+		           echo "/etc/network/interfaces and /etc/hosts are fixed, DNS A and TXT records and the server IP in ISPConfig,"
+		           echo "setup.conf, fail2ban, CrowdSec, rspamd, Postfix are changed. With --with-env also site .env files (Laravel: config:cache)."
+		           echo "A snapshot goes to /var/backups/luckystack/ip-change-DATE first. --dry-run shows what will change."
+		           echo "PTR and NS glue at the registrar are up to you, the command reminds you about them." ;;
 		*)         usage ;;
 	esac
 }
@@ -246,6 +262,9 @@ case "$cmd" in
 	timezone)     need_root "$cmd"; run_ss --timezone "$@" ;;
 	resolvers)    need_root "$cmd"; run_ss --resolvers "$@" ;;
 	ipv6)         need_root "$cmd"; run_ss --ipv6 "$@" ;;
+	ip-change)    need_root "$cmd"
+	              [[ $# -ge 2 && "$1" != -* && "$2" != -* ]] || { help_for ip-change; exit 2; }
+	              run_ss --ip-change "$@" ;;
 
 	rollback)
 		need_root "$cmd"
