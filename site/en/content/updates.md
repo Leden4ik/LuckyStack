@@ -17,8 +17,11 @@ Updating from the panel and with `luckyctl update` follows the same path. By def
 - Access restriction by IP: the panel only by server name, phpMyAdmin only from your own addresses.
 - All panels of the Add-ons group and registration of PHP versions in ISPConfig.
 - PHP metapackages such as php-mysql are pinned to their branch, so `apt full-upgrade` does not pull in a whole new PHP branch.
+- Where ClamAV downloads its databases from: if the official CDN is blocked for the server's region, a working mirror is used (CLAMAV_MIRROR), the databases are downloaded and the antivirus is started.
 
 Each item can be run any number of times. If everything is already in place, the item says so and changes nothing.
+
+On Ubuntu, while apt upgrades openssh-server, SSH does not accept new connections for a few seconds: the package restarts the service. Open sessions are not dropped, and the update goes on. If you could not connect at that moment, wait a little and try again.
 
 ## Checking sites before and after {#sitecheck}
 
