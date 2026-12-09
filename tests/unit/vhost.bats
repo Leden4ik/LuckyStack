@@ -70,3 +70,51 @@ EOF
 	[ "$status" -eq 2 ]
 	cmp -s "$V" "${V}.1"
 }
+
+apps_master() {
+	M="${BATS_TEST_TMPDIR}/nginx_apps.vhost.master"
+	cat >"$M" <<'EOF2'
+server {
+        listen {apps_vhost_ip}{apps_vhost_port} {ssl_on};
+        listen [::]:{apps_vhost_port} {ssl_on} ipv6only=on;
+
+        {ssl_comment}ssl_protocols TLSv1.2;
+        {ssl_comment}ssl_certificate /usr/local/ispconfig/interface/ssl/ispserver.crt;
+
+        server_name {apps_vhost_servername};
+}
+EOF2
+}
+
+@test "шаблон apps: TLSv1.3, ssl вместо {ssl_on}, HTTP/3 с подстановкой порта" {
+	: >"$LS_NGINX_CONF"
+	apps_master
+	_modernize_vhost_file "$M" y 1
+	grep -q '^ *listen {apps_vhost_ip}{apps_vhost_port} ssl;' "$M"
+	grep -q '^ *listen {apps_vhost_ip}{apps_vhost_port} quic reuseport;' "$M"
+	grep -q '^ *listen \[::\]:{apps_vhost_port} ssl ipv6only=on;' "$M"
+	grep -q '^ *listen \[::\]:{apps_vhost_port} quic reuseport;' "$M"
+	grep -q '{ssl_comment}ssl_protocols TLSv1.2 TLSv1.3;' "$M"
+	grep -q "Alt-Svc 'h3=\":{apps_vhost_port}\"" "$M"
+	grep -q '^ *http2 on;' "$M"
+	! grep -q '{ssl_on}' "$M"
+}
+
+@test "шаблон apps: повторный прогон ничего не меняет, метка одна" {
+	: >"$LS_NGINX_CONF"
+	apps_master
+	_modernize_vhost_file "$M" y 1
+	cp "$M" "${M}.1"
+	run _modernize_vhost_file "$M" y 1
+	[ "$status" -eq 2 ]
+	cmp -s "$M" "${M}.1"
+	[ "$(grep -c 'luckystack: vhost-modernized' "$M")" -eq 1 ]
+}
+
+@test "шаблон без tok: {ssl_on} остаётся, порт не подставляется" {
+	: >"$LS_NGINX_CONF"
+	apps_master
+	_modernize_vhost_file "$M" n
+	grep -q '{ssl_on}' "$M"
+	grep -q '{ssl_comment}ssl_protocols TLSv1.2 TLSv1.3;' "$M"
+}

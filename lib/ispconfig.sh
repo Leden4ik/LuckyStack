@@ -785,13 +785,20 @@ H3Q
 #   • добавить «http2 on;» после server_name ТОЛЬКО если его ещё нет (+ http3/Alt-Svc/
 #     quic-listen при http3=y и если их ещё нет);
 #   • ssl_protocols → дописать TLSv1.3; легаси ssl_ciphers (3DES/!DSS) → современный.
+# Третий аргумент tok=1: это шаблон apps из conf-custom с подстановками ISPConfig
+# ({apps_vhost_port}, {ssl_on}, {ssl_comment}). Порт тогда остаётся подстановкой, а {ssl_on}
+# в listen меняется на ssl: иначе плагин ISPConfig сам впишет устаревшее «ssl http2».
 # Возвращает: 0 — файл изменён, 2 — изменений не потребовалось, 1 — ошибка.
 _modernize_vhost_file() {
-	local f="$1" http3="$2" port bf rc
+	local f="$1" http3="$2" tok="${3:-0}" port bf rc
 	[[ -f "$f" ]] || return 1
 	local ciphers="ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384"
-	port="$(grep -oE 'listen[[:space:]]+[0-9]+' "$f" | grep -oE '[0-9]+' | head -1)"
-	[[ -n "$port" ]] || port="${ISPCONFIG_PANEL_PORT:-8080}"
+	if [[ "$tok" == 1 ]]; then
+		port='{apps_vhost_port}'
+	else
+		port="$(grep -oE 'listen[[:space:]]+[0-9]+' "$f" | grep -oE '[0-9]+' | head -1)"
+		[[ -n "$port" ]] || port="${ISPCONFIG_PANEL_PORT:-8080}"
+	fi
 
 	# Что УЖЕ есть в файле — чтобы не дублировать.
 	local have_h2=0 have_h3=0 have_quic=0
@@ -808,8 +815,9 @@ _modernize_vhost_file() {
 			((have_h3==0)) && printf "        add_header Alt-Svc 'h3=\":%s\"; ma=86400' always;\n" "$port"
 		fi
 	} >"$bf"
-	# Маркер-комментарий — только если реально есть что вставлять.
-	[[ -s "$bf" ]] && { { echo '        # luckystack: vhost-modernized'; cat "$bf"; } >"${bf}.2" && mv "${bf}.2" "$bf"; }
+	# Маркер-комментарий — только если реально есть что вставлять и его ещё нет.
+	[[ -s "$bf" ]] && ! grep -qF '# luckystack: vhost-modernized' "$f" \
+		&& { { echo '        # luckystack: vhost-modernized'; cat "$bf"; } >"${bf}.2" && mv "${bf}.2" "$bf"; }
 
 	local addquic=0
 	[[ "$http3" == "y" && $have_quic -eq 0 ]] && addquic=1
@@ -824,7 +832,7 @@ _modernize_vhost_file() {
 	grep -qE "^[[:space:]]*more_set_headers[[:space:]]+'X-Frame-Options:" "$nc" 2>/dev/null && g_xfo=1
 	grep -qE "^[[:space:]]*more_set_headers[[:space:]]+'Referrer-Policy:" "$nc" 2>/dev/null && g_ref=1
 
-	awk -v bf="$bf" -v ciphers="$ciphers" -v addquic="$addquic" -v g_xct="$g_xct" -v g_xfo="$g_xfo" -v g_ref="$g_ref" '
+	awk -v bf="$bf" -v ciphers="$ciphers" -v addquic="$addquic" -v tok="$tok" -v g_xct="$g_xct" -v g_xfo="$g_xfo" -v g_ref="$g_ref" '
 		function emit(  l){ while((getline l < bf) > 0) print l; close(bf) }
 		g_xct=="1" && /^[[:space:]]*add_header[[:space:]]+X-Content-Type-Options[[:space:]]/ { next }
 		g_xfo=="1" && /^[[:space:]]*add_header[[:space:]]+X-Frame-Options[[:space:]]/ { next }
@@ -833,7 +841,7 @@ _modernize_vhost_file() {
 			v=$3; gsub(/["'\''";]/, "", v)
 			print ind "more_set_headers '\''Referrer-Policy: " v "'\'' always;"; next
 		}
-		/^[[:space:]]*ssl_protocols[[:space:]]/ {
+		/^[[:space:]]*(\{ssl_comment\})?ssl_protocols[[:space:]]/ {
 			if ($0 !~ /TLSv1\.3/) sub(/;[[:space:]]*$/, " TLSv1.3;")
 			print; next
 		}
@@ -848,6 +856,7 @@ _modernize_vhost_file() {
 		/^[[:space:]]*http3[[:space:]]+on;[[:space:]]*$/ { if (h3++) next; print; next }
 		/^[[:space:]]*listen[[:space:]]/ {
 			sub(/[[:space:]]+http2/, "")          # listen 3333 ssl http2; → listen 3333 ssl;
+			if (tok=="1") sub(/[[:space:]]\{ssl_on\}/, " ssl")
 			print
 			if (addquic=="1") {                    # добавить QUIC-listen, если их ещё нет
 				q=$0
@@ -875,8 +884,7 @@ _ispconfig_modernize_panel_vhosts() {
 		ui_info "${UI_D}[dry-run]${UI_NC} vhost панели/apps: listen … http2 → http2 on;${PANEL_HTTP3:+ + HTTP/3}"
 		return 0
 	fi
-	local http3=n
-	[[ "${NGX_HTTP3:-${HTTP3:-n}}" == "y" && "${PANEL_HTTP3:-n}" == "y" ]] && http3=y
+	local http3; http3="$(_panel_http3)"
 
 	ui_step "Модернизация vhost панели/apps (http2 on; + TLSv1.3$([[ $http3 == y ]] && echo ' + HTTP/3'); без deprecated-предупреждений)"
 
@@ -918,24 +926,42 @@ _ispconfig_modernize_panel_vhosts() {
 	fi
 
 	# Долговечность: те же правки в conf-custom мастера (ISPConfig их предпочитает
-	# и НЕ перетирает при обновлениях). На мастере — только фикс http2 (порт там
-	# tmpl-переменная, HTTP/3/Alt-Svc безопаснее держать на живом файле).
+	# и НЕ перетирает при обновлениях).
 	_ispconfig_modernize_masters
 }
 
-# Положить модернизированные мастера панели/apps в conf-custom (фикс http2-синтаксиса).
+# HTTP/3 для панели и apps: nginx собран с ним и PANEL_HTTP3=y.
+_panel_http3() {
+	if [[ "${NGX_HTTP3:-${HTTP3:-n}}" == "y" && "${PANEL_HTTP3:-n}" == "y" ]]; then echo y; else echo n; fi
+}
+
+# Положить модернизированные мастера панели/apps в conf-custom.
+# Из мастера apps плагин ISPConfig пересобирает apps.vhost при каждом сохранении настроек
+# сервера (смена IP, «Server Config» в панели), поэтому там должно быть всё: http2 on, TLSv1.3
+# и HTTP/3. Раньше там был только http2, и после такой пересборки TLSv1.3 и HTTP/3 пропадали.
+# Мастер панели при работе панели не используется, ему хватает http2 и TLSv1.3.
 _ispconfig_modernize_masters() {
-	local cdir=/usr/local/ispconfig/server/conf ccdir=/usr/local/ispconfig/server/conf-custom m
+	local cdir=/usr/local/ispconfig/server/conf ccdir=/usr/local/ispconfig/server/conf-custom m h3 tok
 	[[ -d "$cdir" ]] || return 0
 	install -d "$ccdir" 2>/dev/null || return 0
 	for m in nginx_ispconfig.vhost.master nginx_apps.vhost.master; do
 		[[ -f "$cdir/$m" ]] || continue
 		[[ -f "$ccdir/$m" ]] || cp -a "$cdir/$m" "$ccdir/$m"      # старт = живой мастер
+		h3=n tok=0
+		# {ssl_on} → ssl можно только при сертификате панели: без него ISPConfig
+		# закомментирует ssl_certificate, а listen с ssl уронит nginx -t
+		if [[ "$m" == nginx_apps.vhost.master && -f /usr/local/ispconfig/interface/ssl/ispserver.crt \
+			&& -f /usr/local/ispconfig/interface/ssl/ispserver.key ]]; then
+			tok=1 h3="$(_panel_http3)"
+		fi
 		cp -a "$ccdir/$m" "$ccdir/$m.luckystack.bak"
-		# на мастере — фикс http2 + TLSv1.3 (HTTP/3 не ставим: порт там tmpl-токен)
-		if _modernize_vhost_file "$ccdir/$m" "n"; then :; else rm -f "$ccdir/$m.luckystack.bak"; fi
+		if _modernize_vhost_file "$ccdir/$m" "$h3" "$tok"; then :; else rm -f "$ccdir/$m.luckystack.bak"; fi
 	done
-	ui_info "conf-custom: мастера панели/apps приведены к современному http2 + TLSv1.3 (переживут обновление ISPConfig)."
+	if [[ "$tok" == 1 && "$h3" == y ]]; then
+		ui_info "conf-custom: шаблоны панели и apps приведены к http2 + TLSv1.3, у apps ещё HTTP/3 (переживут пересборку и обновление ISPConfig)."
+	else
+		ui_info "conf-custom: шаблоны панели и apps приведены к http2 + TLSv1.3 (переживут пересборку и обновление ISPConfig)."
+	fi
 }
 
 # Кнопки «Webmail» и «phpMyAdmin» в панели (список ящиков и баз). По умолчанию ISPConfig ведёт их
