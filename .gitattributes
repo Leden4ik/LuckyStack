@@ -6,3 +6,4 @@
 *.gpg binary
 # сайт с документацией в выпуск не входит
 site export-ignore
+.github export-ignore
