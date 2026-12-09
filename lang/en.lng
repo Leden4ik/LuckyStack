@@ -2324,3 +2324,5 @@ _I18N["Демо-прогон (--dry-run, ничего не меняет)"]="Demo
 _I18N["Выход"]="Exit"
 _I18N["резолверы после третьего система не использует%s"]="resolvers after the third are not used by the system%s"
 _I18N["IPv6: наружу по IPv4 первым (IPV6_MODE=prefer4)%s"]="IPv6: outgoing over IPv4 first (IPV6_MODE=prefer4)%s"
+_I18N["sshd не слушает порт %s после перезапуска. Проверьте: ss -ltnp | grep ssh; sshd -T | grep -i '^port'"]="sshd is not listening on port %s after the restart. Check: ss -ltnp | grep ssh; sshd -T | grep -i '^port'"
+_I18N["Панель (Firewall IP-rules): ограничение по IP для порта %s скопировано на %s, правил: %s."]="Panel (Firewall IP-rules): the IP restriction for port %s was copied to %s, rules: %s."

@@ -251,7 +251,7 @@ uninstall_security() {
 		fi
 		# Перезапуск только если harden-revert ниже не сработает (там свой рестарт)
 		if (( _ssh_chg )) && [[ ! -f /etc/ssh/sshd_config.harden.bak ]]; then
-			sshd -t 2>/dev/null && { systemctl restart ssh >>"$SETUP_LOG" 2>&1 || systemctl restart sshd >>"$SETUP_LOG" 2>&1 || true; }
+			sshd -t 2>/dev/null && { ssh_restart || true; }
 			ui_info "  SSH-артефакты сняты (drop-in порта + ограничение по IP) — SSH на порту по умолчанию."
 		fi
 	fi
@@ -265,7 +265,7 @@ uninstall_security() {
 		elif ui_confirm "Откатить SSH-харденинг (вернуть вход по паролю)? Иначе останется вход ТОЛЬКО по ключу." y; then
 			cp -a /etc/ssh/sshd_config /etc/ssh/sshd_config.pre-unharden.bak 2>/dev/null || true
 			if cp -a /etc/ssh/sshd_config.harden.bak /etc/ssh/sshd_config && sshd -t 2>>"$SETUP_LOG"; then
-				systemctl restart ssh >>"$SETUP_LOG" 2>&1 || systemctl restart sshd >>"$SETUP_LOG" 2>&1 || true
+				ssh_restart || true
 				rm -f /etc/ssh/sshd_config.harden.bak
 				ui_info "  SSH-харденинг откатан — sshd_config до харденинга восстановлен (вход по паролю как раньше)."
 			else

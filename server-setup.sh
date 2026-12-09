@@ -2015,7 +2015,11 @@ main() {
 			declare -F apply_ssh_safe       >/dev/null && apply_ssh_safe
 			declare -F apply_ssh_port       >/dev/null && apply_ssh_port
 			declare -F _ufw_ensure_enabled  >/dev/null && _ufw_ensure_enabled
-			ui_info "Ограничение по IP (SSH_ALLOW_IPS) применяется через firewall — это этап security."
+			# ограничение по IP в before.rules привязано к портам: после смены порта переписать
+			if [[ -n "${SSH_ALLOW_IPS:-}" ]] && command -v ufw >/dev/null 2>&1 \
+				&& declare -F _security_ufw_restrict_persist >/dev/null; then
+				_security_ufw_restrict_persist
+			fi
 			ui_success "SSH-настройки применены (режим --only ssh)."
 			declare -F _net_safety_announce >/dev/null && _net_safety_announce
 			log "=== LuckyStack завершён (only: ssh) ==="

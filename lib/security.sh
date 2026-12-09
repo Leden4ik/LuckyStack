@@ -962,6 +962,37 @@ _ssh_effective_ports() {
 	printf '%s\n' "$p"
 }
 
+# Правила панели «Firewall IP-rules» привязаны к порту: ограничение SSH для прежнего порта копируем
+# на новый, иначе новый порт был бы открыт всем. Через datalog, чтобы плагин панели сам записал
+# блок restrict-isp в before.rules. Прежнее правило остаётся, пока старый порт не закрыт.
+_ssh_port_panel_rules() {
+	local old="$1" new="$2" n
+	[[ -n "$old" && "$old" != "$new" ]] || return 0
+	[[ -f /usr/local/ispconfig/interface/lib/app.inc.php ]] && command -v php >/dev/null 2>&1 || return 0
+	declare -F _ispc_mysql >/dev/null || return 0
+	_ispc_mysql -N -B -e "SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='firewall_restrict' LIMIT 1;" 2>/dev/null | grep -q 1 || return 0
+	# shellcheck disable=SC2016  # это код PHP, $ раскрывает он
+	n="$(php -d display_errors=stderr -r '
+		require "/usr/local/ispconfig/interface/lib/config.inc.php";
+		$conf["start_session"] = false;
+		require "/usr/local/ispconfig/interface/lib/app.inc.php";
+		$n = 0;
+		foreach ($app->db->queryAllRecords("SELECT * FROM firewall_restrict WHERE proto = ? AND port = ? AND active = ?", "tcp", $argv[1], "y") as $r) {
+			if ($app->db->queryOneRecord("SELECT restrict_id FROM firewall_restrict WHERE proto = ? AND port = ? AND server_id = ?", "tcp", $argv[2], $r["server_id"])) continue;
+			unset($r["restrict_id"], $r["applied"]);
+			$r["port"] = $argv[2];
+			$r["description"] = trim($r["description"] . " (новый порт SSH)");
+			$app->db->datalogInsert("firewall_restrict", $r, "restrict_id");
+			$n++;
+		}
+		echo $n;' -- "$old" "$new" 2>>"$SETUP_LOG")"
+	if [[ "$n" =~ ^[1-9][0-9]*$ ]]; then
+		ui_info "Панель (Firewall IP-rules): ограничение по IP для порта ${old} скопировано на ${new}, правил: ${n}."
+		log "ssh: правила firewall_restrict ${old} → ${new}: ${n}"
+	fi
+	return 0
+}
+
 apply_ssh_port() {
 	local port="${SSH_PORT:-22}"
 	[[ -z "$port" || "$port" == "22" ]] && return 0
@@ -1035,6 +1066,7 @@ apply_ssh_port() {
 		ui_warn "UFW неактивен — порт ${port} установщиком НЕ открыт. Убедись, что он доступен (фаервол провайдера/панель VPS), иначе после рестарта SSH потеряешь доступ."
 		ui_info "Проверь из ДРУГОЙ сессии: ${UI_W}ssh -p ${port} root@<ip>${UI_NC} — и только потом закрывай текущую."
 	fi
+	_ssh_port_panel_rules "$(head -1 <<<"$cur")" "$port"
 	# fail2ban: следить за новым портом (якорим номер по границе слова — иначе порт
 	# 22 «находится» в 2222/12222 и идемпотентность ломается).
 	if [[ -f /etc/fail2ban/jail.local ]] && ! grep -qE "^[[:space:]]*port[[:space:]]*=.*\b${port}\b" /etc/fail2ban/jail.local; then
@@ -1042,8 +1074,13 @@ apply_ssh_port() {
 		systemctl reload fail2ban >>"$SETUP_LOG" 2>&1 || true
 	fi
 
-	sys_run "Перезапуск SSH" systemctl restart ssh || \
-		sys_run "Перезапуск sshd" systemctl restart sshd
+	sys_run "Перезапуск SSH" ssh_restart
+	sleep 2
+	if [[ -z "$(ss -Hltn "( sport = :${port} )" 2>/dev/null)" ]]; then
+		ui_warn "sshd не слушает порт ${port} после перезапуска. Проверьте: ss -ltnp | grep ssh; sshd -T | grep -i '^port'"
+		log "ssh: после перезапуска порт ${port} не слушается"
+		return 0
+	fi
 
 	ui_success "SSH переведён на порт ${port}."
 	ui_warn "НЕ ЗАКРЫВАЙТЕ эту сессию! Проверьте в НОВОМ окне: ssh -p ${port} root@${SERVER_FQDN:-<server>}"
@@ -1274,7 +1311,15 @@ ufw --force disable >/dev/null 2>&1 || true
 [ -f "${_NETSAFE_REVERT}.sshd.bak" ] && cp -a "${_NETSAFE_REVERT}.sshd.bak" /etc/ssh/sshd_config
 rm -f /etc/ssh/sshd_config.d/00-luckystack-ssh.conf 2>/dev/null   # откатить и drop-in порта
 rm -f /etc/ssh/sshd_config.d/10-luckystack-harden.conf 2>/dev/null   # и drop-in харденинга
-sshd -t >/dev/null 2>&1 && { systemctl restart ssh 2>/dev/null || systemctl restart sshd 2>/dev/null; }
+if sshd -t >/dev/null 2>&1; then
+	# ssh.socket (Ubuntu 22.10+): порт применяется только через daemon-reload и перезапуск сокета
+	if systemctl is-active --quiet ssh.socket 2>/dev/null; then
+		systemctl daemon-reload; systemctl restart ssh.socket
+		systemctl is-active --quiet ssh.service && systemctl restart ssh.service
+	else
+		systemctl restart ssh 2>/dev/null || systemctl restart sshd 2>/dev/null
+	fi
+fi
 logger -t luckystack "ANTI-LOCKOUT: доступ не подтверждён за окно — firewall/SSH откатаны к прежним"
 touch "$_NETSAFE_REVERTED"
 REV

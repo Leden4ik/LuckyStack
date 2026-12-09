@@ -199,6 +199,20 @@ sys_run() {
 	ui_spin "$desc" "$@"
 }
 
+# Перезапуск sshd. Ubuntu 22.10+ слушает SSH через ssh.socket: порт там берётся из sshd_config
+# при daemon-reload, а одного restart ssh.service мало, новый порт не применится.
+ssh_restart() {
+	if systemctl is-active --quiet ssh.socket 2>/dev/null; then
+		systemctl daemon-reload >>"$SETUP_LOG" 2>&1
+		systemctl restart ssh.socket >>"$SETUP_LOG" 2>&1 || return 1
+		if systemctl is-active --quiet ssh.service 2>/dev/null; then
+			systemctl restart ssh.service >>"$SETUP_LOG" 2>&1 || return 1
+		fi
+		return 0
+	fi
+	systemctl restart ssh >>"$SETUP_LOG" 2>&1 || systemctl restart sshd >>"$SETUP_LOG" 2>&1
+}
+
 # apt_available pkg — есть ли у пакета реальный кандидат на установку. Одного `apt-cache show`
 # мало: снятые пакеты (webalizer в Debian 13, libpcre3-dev на trixie) имеют запись,
 # но «Candidate: (none)», и apt-get install на них падает.
