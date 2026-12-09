@@ -266,6 +266,9 @@ run_update_mode() {
 		# Режим IPv6: заново после обновления ISPConfig (шаблоны могли вернуть listen [::])
 		declare -F ipv6_apply >/dev/null && [[ -n "${IPV6_MODE:-}" && "${IPV6_MODE}" != auto ]] \
 			&& _upd_run "Режим IPv6 (IPV6_MODE)" ipv6_apply
+		# ClamAV: официальный CDN части регионов отвечает 403, тогда базы с зеркала (CLAMAV_MIRROR)
+		declare -F clamav_update_step >/dev/null && [[ -f /etc/clamav/freshclam.conf ]] \
+			&& _upd_run "ClamAV: откуда качать базы (CLAMAV_MIRROR)" clamav_update_step
 		# CrowdSec: веб-логи только из общего лога с реальными IP (Apache раньше читал логи сайтов)
 		declare -F _crowdsec_web_acquis_update >/dev/null && command -v cscli >/dev/null 2>&1 \
 			&& _upd_run "CrowdSec: веб-логи с реальными IP" _crowdsec_web_acquis_update

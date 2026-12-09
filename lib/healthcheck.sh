@@ -207,7 +207,10 @@ run_healthcheck() {
 	command -v redis-server >/dev/null 2>&1 && _hc_svc "Redis" redis-server
 	((have_mail)) && { _hc_svc "Postfix" postfix; _hc_svc "Dovecot" dovecot; }
 	command -v rspamd >/dev/null 2>&1 && _hc_svc "Rspamd" rspamd
-	dpkg -l clamav-daemon 2>/dev/null | grep -q '^ii' && _hc_svc "ClamAV" clamav-daemon soft
+	if dpkg -l clamav-daemon 2>/dev/null | grep -q '^ii'; then
+		_hc_svc "ClamAV" clamav-daemon soft
+		declare -F clamav_hc >/dev/null && clamav_hc
+	fi
 	((have_dns)) && _hc_svc "BIND9 (DNS)" named
 	((have_ftp)) && _hc_svc "PureFTPd" pure-ftpd-mysql
 	command -v monit >/dev/null 2>&1 && _hc_svc "Monit" monit

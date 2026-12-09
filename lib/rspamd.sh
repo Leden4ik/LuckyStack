@@ -68,6 +68,8 @@ stage_rspamd() {
 	else
 		ui_step "Установка ClamAV (антивирус)"
 		apt_install clamav clamav-daemon
+		# официальный CDN закрыт для части регионов: сначала выбрать, откуда качать базы
+		clamav_mirror_apply
 		# Первичное обновление баз (freshclam): останавливаем демон на время апдейта.
 		# timeout: базы ~250 МБ, медленные зеркала «подвешивали» установку навсегда —
 		# при превышении 15 мин продолжаем (демон clamav-freshclam доскачает сам).
@@ -92,6 +94,159 @@ stage_rspamd() {
 
 	ui_success "Rspamd установлен$([[ "${INSTALL_CLAMAV:-y}" == "y" ]] && echo " + ClamAV") (milter/DKIM настроит ISPConfig)."
 	log "rspamd: установлен (clamav=${INSTALL_CLAMAV:-y}), ожидает интеграции в ISPConfig"
+	return 0
+}
+
+# --- Откуда качать базы ClamAV -------------------------------------------------------
+# Официальный CDN (database.clamav.net) части регионов отвечает 403 «Blocked by CDN». Тогда
+# freshclam уходит в «cool-down» на сутки, баз нет, и clamav-daemon не стартует.
+# CLAMAV_MIRROR в setup.conf:
+#   auto      (по умолчанию) официальный CDN, если он отдаёт базы, иначе первое рабочее зеркало
+#   official  только официальный CDN
+#   URL       своё зеркало, например https://packages.microsoft.com/clamav
+# Подменить базы зеркало не может: freshclam проверяет подпись ClamAV у файлов .cvd, так что
+# худшее, что даст плохое зеркало, это старые базы. Зеркало пишется и в файл, и в debconf
+# (clamav-freshclam/PrivateMirror): так его не сотрёт обновление пакета или dpkg-reconfigure.
+CLAMAV_FRESHCLAM_CONF="${CLAMAV_FRESHCLAM_CONF:-/etc/clamav/freshclam.conf}"
+CLAMAV_DB_DIR="${CLAMAV_DB_DIR:-/var/lib/clamav}"
+CLAMAV_OFFICIAL=https://database.clamav.net
+CLAMAV_MIRRORS_DEFAULT="https://packages.microsoft.com/clamav https://clamav-mirror.ru https://mirror.truenetwork.ru/clamav"
+
+# Можно ли обновляться с адреса: 200, код ответа на daily.cvd (403…), 000 без связи или nosign.
+# ClamAV 1.5+ проверяет базы по отдельной подписи daily-<номер>.cvd.sign и без неё их не берёт
+# (packages.microsoft.com, например, отдаёт базы без подписей), поэтому для него ищем и её.
+_clamav_probe() {
+	local u="${1%/}" v c n ua
+	v="$(freshclam --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
+	ua="ClamAV/${v:-1.4.0}"
+	c="$(curl -sI -o /dev/null -w '%{http_code}' -m 20 -A "$ua" "$u/daily.cvd" 2>/dev/null)"
+	c="${c:-000}"
+	[[ "$c" == 200 ]] || { echo "$c"; return 0; }
+	if [[ -n "$v" && "$(printf '%s\n' 1.5.0 "$v" | sort -V | head -1)" == 1.5.0 ]]; then
+		# номер базы: третье поле заголовка ClamAV-VDB:дата:номер:…
+		n="$(curl -s -m 20 -r 0-99 -A "$ua" "$u/daily.cvd" 2>/dev/null | tr -d '\0' | cut -d: -f3)"
+		[[ "$n" =~ ^[0-9]+$ ]] || { echo nosign; return 0; }
+		c="$(curl -sI -o /dev/null -w '%{http_code}' -m 20 -A "$ua" "$u/daily-${n}.cvd.sign" 2>/dev/null)"
+		[[ "$c" == 200 ]] || { echo nosign; return 0; }
+	fi
+	echo 200
+}
+_clamav_cur_mirror() { awk '$1 == "PrivateMirror" { print $2; exit }' "$CLAMAV_FRESHCLAM_CONF" 2>/dev/null; }
+_clamav_bases_ok() {
+	compgen -G "$CLAMAV_DB_DIR/main.c?d" >/dev/null && compgen -G "$CLAMAV_DB_DIR/daily.c?d" >/dev/null
+}
+
+# Записать зеркало (пусто = официальный CDN). Сначала файл, потом debconf: скрипт пакета
+# при dpkg-reconfigure берёт значения из текущего файла.
+_clamav_set_mirror() {
+	local url="$1" f="$CLAMAV_FRESHCLAM_CONF"
+	sed -i '/^PrivateMirror[[:space:]]/d' "$f"
+	[[ -n "$url" ]] && echo "PrivateMirror ${url}" >>"$f"
+	if command -v debconf-set-selections >/dev/null 2>&1; then
+		echo "clamav-freshclam clamav-freshclam/PrivateMirror string ${url}" | debconf-set-selections 2>>"$SETUP_LOG"
+		DEBIAN_FRONTEND=noninteractive dpkg-reconfigure -f noninteractive clamav-freshclam >>"$SETUP_LOG" 2>&1 || true
+	fi
+	# если пакет оставил свою версию файла, правим ещё раз
+	if [[ "$(_clamav_cur_mirror)" != "$url" ]]; then
+		sed -i '/^PrivateMirror[[:space:]]/d' "$f"
+		[[ -n "$url" ]] && echo "PrivateMirror ${url}" >>"$f"
+	fi
+	[[ "$(_clamav_cur_mirror)" == "$url" ]]
+}
+
+# Выбрать и записать зеркало по CLAMAV_MIRROR. CLAMAV_MIRROR_CHANGED=1, если поменялось.
+clamav_mirror_apply() {
+	CLAMAV_MIRROR_CHANGED=0
+	[[ -f "$CLAMAV_FRESHCLAM_CONF" ]] && command -v freshclam >/dev/null 2>&1 || return 0
+	local mode="${CLAMAV_MIRROR:-auto}" cur want code m
+	if [[ "${DRY_RUN:-0}" == "1" ]]; then
+		ui_info "${UI_D}[dry-run]${UI_NC} ClamAV: откуда качать базы (CLAMAV_MIRROR=${mode})"
+		return 0
+	fi
+	cur="$(_clamav_cur_mirror)"
+	case "$mode" in
+		official) want="" ;;
+		auto)
+			code="$(_clamav_probe "$CLAMAV_OFFICIAL")"
+			if [[ "$code" == 200 ]]; then
+				want=""
+			elif [[ "$code" == 000 ]]; then
+				ui_info "ClamAV: официальный CDN не ответил, зеркало не меняю."
+				return 0
+			else
+				want=""
+				for m in $cur $CLAMAV_MIRRORS_DEFAULT; do
+					[[ "$(_clamav_probe "$m")" == 200 ]] && { want="$m"; break; }
+				done
+				if [[ -z "$want" ]]; then
+					ui_warn "ClamAV: официальный CDN отвечает ${code}, и ни одно зеркало не отдаёт базы. Задайте своё: CLAMAV_MIRROR=адрес в setup.conf"
+					return 0
+				fi
+				[[ "$want" == "$cur" ]] || ui_info "ClamAV: официальный CDN отвечает ${code} (закрыт для этого региона), беру зеркало ${want}"
+			fi ;;
+		http://*|https://*)
+			want="${mode%/}"
+			code="$(_clamav_probe "$want")"
+			if [[ "$code" == nosign ]]; then
+				ui_warn "ClamAV: зеркало ${want} отдаёт базы без подписей .sign, ClamAV 1.5 и новее их не примет. Ставлю, раз задано в CLAMAV_MIRROR."
+			elif [[ "$code" != 200 ]]; then
+				ui_warn "ClamAV: зеркало ${want} отвечает ${code}, но оно задано в CLAMAV_MIRROR, ставлю его."
+			fi
+			;;
+		*)
+			ui_warn "CLAMAV_MIRROR=${mode}: нужно auto, official или адрес зеркала."
+			return 0 ;;
+	esac
+	[[ "$want" == "$cur" ]] && return 0
+	if ! _clamav_set_mirror "$want"; then
+		ui_warn "Не удалось записать зеркало в ${CLAMAV_FRESHCLAM_CONF} (см. ${SETUP_LOG})."
+		return 0
+	fi
+	# после 403 freshclam сутки не пробует снова: метка в freshclam.dat, файл он создаст заново
+	rm -f "$CLAMAV_DB_DIR/freshclam.dat"
+	CLAMAV_MIRROR_CHANGED=1
+	if [[ -n "$want" ]]; then ui_success "ClamAV: базы качаются с зеркала ${want}."
+	else ui_success "ClamAV: базы снова качаются с официального CDN."; fi
+	log "clamav: PrivateMirror '${cur}' → '${want}'"
+	return 0
+}
+
+# Для luckyctl update: зеркало, а если баз нет или зеркало сменилось, скачать базы и поднять
+# clamav-freshclam и clamav-daemon.
+clamav_update_step() {
+	[[ -f "$CLAMAV_FRESHCLAM_CONF" ]] && command -v freshclam >/dev/null 2>&1 || return 0
+	clamav_mirror_apply
+	[[ "${DRY_RUN:-0}" == "1" ]] && return 0
+	if [[ "${CLAMAV_MIRROR_CHANGED:-0}" == 1 ]] || ! _clamav_bases_ok; then
+		systemctl stop clamav-freshclam >>"$SETUP_LOG" 2>&1 || true
+		ui_spin "Обновление антивирусных баз (freshclam, до 15 мин)" timeout 900 freshclam || \
+			ui_warn "freshclam не смог скачать базы, см. journalctl -u clamav-freshclam и ${SETUP_LOG}."
+	fi
+	if systemctl is-enabled --quiet clamav-freshclam 2>/dev/null && ! systemctl is-active --quiet clamav-freshclam; then
+		systemctl restart clamav-freshclam >>"$SETUP_LOG" 2>&1 || ui_warn "clamav-freshclam не запустился, см. journalctl -u clamav-freshclam."
+	fi
+	if _clamav_bases_ok && systemctl is-enabled --quiet clamav-daemon 2>/dev/null && ! systemctl is-active --quiet clamav-daemon; then
+		if systemctl restart clamav-daemon >>"$SETUP_LOG" 2>&1; then ui_success "clamav-daemon запущен: базы на месте."
+		else ui_warn "clamav-daemon не запустился. Частые причины: мало RAM или повреждённые базы. journalctl -u clamav-daemon"; fi
+	fi
+	return 0
+}
+
+# Строки для luckyctl check (после строки службы ClamAV)
+clamav_hc() {
+	[[ -f "$CLAMAV_FRESHCLAM_CONF" ]] || return 0
+	local m d
+	m="$(_clamav_cur_mirror)"
+	if ! _clamav_bases_ok; then
+		_hc_warn "баз ClamAV нет: luckyctl update security (сам выберет зеркало, если CDN закрыт)"
+	else
+		d="$(find "$CLAMAV_DB_DIR" -maxdepth 1 -name 'daily.c?d' -mtime +3 2>/dev/null | head -1)"
+		if [[ -n "$d" ]]; then _hc_warn "базы ClamAV не обновлялись больше 3 дней: luckyctl update security"
+		else _hc_ok "базы ClamAV свежие${m:+ (зеркало ${m})}"; fi
+	fi
+	if journalctl -u clamav-freshclam --since "-2 days" --no-pager 2>/dev/null | grep -q 'Blocked by CDN'; then
+		[[ -n "$m" ]] || _hc_warn "официальный CDN ClamAV закрыт для этого сервера: luckyctl update security переключит на зеркало"
+	fi
 	return 0
 }
 
