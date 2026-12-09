@@ -38,7 +38,7 @@
 |---|---|---|
 | MARIADB_SOURCE | official, debian | MariaDB из её репозитория или из Debian |
 | MARIADB_AUTO_VERSION | y, n | Последняя LTS или закреплённая версия |
-| INSTALL_CLAMAV | y, n | Антивирус для почты, занимает около 1,5 ГБ памяти |
+| INSTALL_CLAMAV | y, n | Антивирус для почты. clamd с базами держит около 1 ГБ памяти, поэтому при RAM меньше 2,8 ГБ мастер предлагает от него отказаться. При RAM меньше 4 ГБ базы после обновления перезагружаются по очереди, без второй копии в памяти |
 | CLAMAV_MIRROR | auto, official, адрес | Откуда качать базы ClamAV. auto: официальный CDN, а если он закрыт для региона сервера, первое рабочее зеркало (packages.microsoft.com/clamav, clamav-mirror.ru, mirror.truenetwork.ru/clamav). ClamAV 1.5 и новее берёт только зеркало с подписями баз. official: только CDN. Можно дать адрес своего зеркала. Подменить базы зеркало не может, freshclam проверяет их подпись |
 | RC_SOURCE | upstream, debian | Откуда ставить Roundcube |
 | RC_BRANCH | 1.7, 1.6 | Ветка Roundcube, по умолчанию 1.7. Ветка 1.6 не получает исправлений. После смены нужен `luckyctl update security` |

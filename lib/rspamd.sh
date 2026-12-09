@@ -70,6 +70,7 @@ stage_rspamd() {
 		apt_install clamav clamav-daemon
 		# официальный CDN закрыт для части регионов: сначала выбрать, откуда качать базы
 		clamav_mirror_apply
+		clamav_mem_tuning
 		# Первичное обновление баз (freshclam): останавливаем демон на время апдейта.
 		# timeout: базы ~250 МБ, медленные зеркала «подвешивали» установку навсегда —
 		# при превышении 15 мин продолжаем (демон clamav-freshclam доскачает сам).
@@ -211,11 +212,38 @@ clamav_mirror_apply() {
 	return 0
 }
 
+# Память для clamd. С базами он держит около 1 ГБ, а после каждого обновления баз по умолчанию
+# грузит новые рядом со старыми (ConcurrentDatabaseReload) и на это время занимает вдвое больше.
+# На сервере до 4 ГБ так можно поймать OOM, поэтому там базы перезагружаются по очереди: clamd
+# на эти полминуты не проверяет письма, Rspamd пропускает их без антивируса.
+# Строку в clamd.conf скрипт пакета при обновлении сохраняет: он собирает файл из текущего.
+CLAMAV_CLAMD_CONF="${CLAMAV_CLAMD_CONF:-/etc/clamav/clamd.conf}"
+_clamav_ram_mb() { awk '/^MemTotal:/ { print int($2 / 1024) }' /proc/meminfo 2>/dev/null; }
+clamav_mem_tuning() {
+	local f="$CLAMAV_CLAMD_CONF" ram want cur
+	[[ -f "$f" ]] || return 0
+	[[ "${DRY_RUN:-0}" == "1" ]] && return 0
+	ram="$(_clamav_ram_mb)"; [[ -n "$ram" ]] || return 0
+	want=yes; ((ram < 4096)) && want=no
+	cur="$(awk '$1 == "ConcurrentDatabaseReload" { print tolower($2) }' "$f" | tail -1)"
+	[[ "${cur:-yes}" == "$want" ]] && return 0
+	sed -i '/^ConcurrentDatabaseReload[[:space:]]/d' "$f"
+	echo "ConcurrentDatabaseReload ${want}" >>"$f"
+	if [[ "$want" == no ]]; then
+		ui_info "ClamAV: памяти ${ram} МБ, базы после обновления перезагружаются по очереди, без второй копии в памяти."
+	fi
+	log "clamav: ConcurrentDatabaseReload ${want} (RAM ${ram} МБ)"
+	systemctl is-active --quiet clamav-daemon && systemctl restart clamav-daemon >>"$SETUP_LOG" 2>&1
+	return 0
+}
+
 # Для luckyctl update: зеркало, а если баз нет или зеркало сменилось, скачать базы и поднять
-# clamav-freshclam и clamav-daemon.
+# clamav-freshclam и clamav-daemon. clamav-daemon сам не поднимаем, если памяти мало
+# (меньше CLAMAV_MIN_RAM_MB): там его убьёт OOM, и под удар попадут соседние службы.
 clamav_update_step() {
 	[[ -f "$CLAMAV_FRESHCLAM_CONF" ]] && command -v freshclam >/dev/null 2>&1 || return 0
 	clamav_mirror_apply
+	clamav_mem_tuning
 	[[ "${DRY_RUN:-0}" == "1" ]] && return 0
 	if [[ "${CLAMAV_MIRROR_CHANGED:-0}" == 1 ]] || ! _clamav_bases_ok; then
 		systemctl stop clamav-freshclam >>"$SETUP_LOG" 2>&1 || true
@@ -226,7 +254,10 @@ clamav_update_step() {
 		systemctl restart clamav-freshclam >>"$SETUP_LOG" 2>&1 || ui_warn "clamav-freshclam не запустился, см. journalctl -u clamav-freshclam."
 	fi
 	if _clamav_bases_ok && systemctl is-enabled --quiet clamav-daemon 2>/dev/null && ! systemctl is-active --quiet clamav-daemon; then
-		if systemctl restart clamav-daemon >>"$SETUP_LOG" 2>&1; then ui_success "clamav-daemon запущен: базы на месте."
+		local ram; ram="$(_clamav_ram_mb)"
+		if [[ -n "$ram" ]] && ((ram < ${CLAMAV_MIN_RAM_MB:-2800})); then
+			ui_warn "clamav-daemon не запускаю: памяти ${ram} МБ, а clamd с базами держит около 1 ГБ и здесь упадёт с OOM. Rspamd работает без него. Отключить антивирус совсем (иначе его поднимет сокет при первом письме): systemctl disable --now clamav-daemon.socket clamav-daemon"
+		elif systemctl restart clamav-daemon >>"$SETUP_LOG" 2>&1; then ui_success "clamav-daemon запущен: базы на месте."
 		else ui_warn "clamav-daemon не запустился. Частые причины: мало RAM или повреждённые базы. journalctl -u clamav-daemon"; fi
 	fi
 	return 0
@@ -243,6 +274,9 @@ clamav_hc() {
 		d="$(find "$CLAMAV_DB_DIR" -maxdepth 1 -name 'daily.c?d' -mtime +3 2>/dev/null | head -1)"
 		if [[ -n "$d" ]]; then _hc_warn "базы ClamAV не обновлялись больше 3 дней: luckyctl update security"
 		else _hc_ok "базы ClamAV свежие${m:+ (зеркало ${m})}"; fi
+	fi
+	if [[ "$(systemctl show -p Result --value clamav-daemon 2>/dev/null)" == oom-kill ]]; then
+		_hc_warn "clamav-daemon убит из-за нехватки памяти (OOM): clamd с базами держит около 1 ГБ. Добавить RAM или отказаться от антивируса: systemctl disable --now clamav-daemon.socket clamav-daemon"
 	fi
 	if journalctl -u clamav-freshclam --since "-2 days" --no-pager 2>/dev/null | grep -q 'Blocked by CDN'; then
 		[[ -n "$m" ]] || _hc_warn "официальный CDN ClamAV закрыт для этого сервера: luckyctl update security переключит на зеркало"

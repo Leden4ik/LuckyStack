@@ -38,7 +38,7 @@ All the wizard answers are kept in `/etc/luckystack/setup.conf`. It can be edite
 |---|---|---|
 | MARIADB_SOURCE | official, debian | MariaDB from its own repository or from Debian |
 | MARIADB_AUTO_VERSION | y, n | Latest LTS or the pinned version |
-| INSTALL_CLAMAV | y, n | Antivirus for mail, takes about 1.5 GB of memory |
+| INSTALL_CLAMAV | y, n | Antivirus for mail. clamd with its databases holds about 1 GB of memory, so with less than 2.8 GB of RAM the wizard offers to skip it. With less than 4 GB of RAM the databases are reloaded one at a time after an update, without a second copy in memory |
 | CLAMAV_MIRROR | auto, official, URL | Where ClamAV downloads its databases from. auto: the official CDN, and if it is blocked for the server's region, the first working mirror (packages.microsoft.com/clamav, clamav-mirror.ru, mirror.truenetwork.ru/clamav). ClamAV 1.5 and newer only uses a mirror that has the database signatures. official: only the CDN. You can give the URL of your own mirror. A mirror cannot forge the databases, freshclam checks their signature |
 | RC_SOURCE | upstream, debian | Where to install Roundcube from |
 | RC_BRANCH | 1.7, 1.6 | Roundcube branch, 1.7 by default. Branch 1.6 gets no fixes. After a change run `luckyctl update security` |

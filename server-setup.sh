@@ -638,7 +638,7 @@ run_wizard() {
 	config_set COMPONENTS "$UI_CHECK_RESULT"
 
 	# --- Ресурсы: swap (для малой RAM) + ClamAV (прожорлив к памяти) ---
-	local _ram_mb _swap_kb _swap_mb
+	local _ram_mb _swap_kb
 	_ram_mb="$(awk '/^MemTotal:/{print int($2/1024)}' /proc/meminfo 2>/dev/null)"; [[ "$_ram_mb" =~ ^[0-9]+$ ]] || _ram_mb=0
 	_swap_kb="$(awk '/^SwapTotal:/{print $2}' /proc/meminfo 2>/dev/null)"; [[ "$_swap_kb" =~ ^[0-9]+$ ]] || _swap_kb=0
 	# Swap предлагаем, только если RAM < 4 ГБ и swap ещё нет.
@@ -663,14 +663,13 @@ run_wizard() {
 	else
 		config_set TUNE_SWAP n   # swap уже есть или RAM достаточно — не создаём
 	fi
-	# ClamAV (часть rspamd) очень прожорлив. Считаем эффективную память (RAM + swap,
-	# с учётом планируемого) и на малом объёме даём отказаться (Rspamd работает и без него).
+	# ClamAV (часть rspamd) очень прожорлив: clamd с базами держит около 1 ГБ RAM, и рядом
+	# с MariaDB, PHP и Rspamd на сервере меньше ~3 ГБ его убивает OOM (проверено на 2 ГБ RAM
+	# с 0,5 ГБ swap). Swap помогает мало: базы clamd должны быть в памяти. На малой RAM даём
+	# отказаться (Rspamd работает и без него).
 	if [[ " ${UI_CHECK_RESULT} " == *" rspamd "* ]]; then
-		_swap_mb=$(( _swap_kb / 1024 ))
-		[[ "${TUNE_SWAP:-n}" == "y" && -n "${TUNE_SWAP_SIZE:-}" ]] && _swap_mb=$(( _swap_mb + ${TUNE_SWAP_SIZE%[Gg]} * 1024 ))
-		local _eff=$(( _ram_mb + _swap_mb ))
-		if (( _ram_mb > 0 && _eff < 1536 )); then
-			ui_warn "RAM+swap ≈ ${_eff} МБ — ClamAV (нужно ~1–2 ГБ) рискует падать с OOM."
+		if (( _ram_mb > 0 && _ram_mb < ${CLAMAV_MIN_RAM_MB:-2800} )); then
+			ui_warn "RAM ≈ ${_ram_mb} МБ: clamd с базами держит около 1 ГБ, рядом с остальными службами он рискует падать с OOM."
 			if ui_confirm "Ставить ClamAV всё равно? (Нет — Rspamd без антивируса, легче)" n; then
 				config_set INSTALL_CLAMAV y
 			else
