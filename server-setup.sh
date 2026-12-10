@@ -1631,6 +1631,8 @@ main_menu() {
 		labels+=("Сменить часовой пояс (система, PHP, MariaDB, cron)"); actions+=(timezone)
 		labels+=("DNS-резолверы: проверить, заменить, задать свои"); actions+=(resolvers)
 		labels+=("IPv6: IPv4 первым или выключить");              actions+=(ipv6)
+		[[ "${WEBSERVER:-nginx}" == nginx ]] && command -v nginx >/dev/null 2>&1 \
+			&& { labels+=("TLS в nginx: только 1.2 без HTTP/3 или как обычно"); actions+=(tls); }
 		labels+=("Состояние системы (что установлено + версии)");  actions+=(status)
 		labels+=("Проверка здоровья сервера (healthcheck)");       actions+=(health)
 		labels+=("Проверка блокировки почтовых портов хостером");  actions+=(mailports)
@@ -1705,6 +1707,18 @@ main_menu() {
 					3) _menu_run --ipv6 prefer4 ;;
 					4) _menu_run --ipv6 off ;;
 					5) ui_confirm "IPv6 выключится в ядре после перезагрузки сервера. Продолжить?" y && _menu_run --ipv6 kernel ;;
+				esac
+				;;
+			tls)
+				UI_MENU_ZERO="Назад"
+				ui_menu "TLS в nginx" 1 \
+					"Показать состояние" \
+					"Только TLS 1.2, HTTP/3 выключен (compat)" \
+					"Как обычно: TLS 1.2 и 1.3, HTTP/3 (modern)"
+				case "$UI_MENU_CHOICE" in
+					1) _menu_run --tls ;;
+					2) ui_confirm "Сайты, панель и apps будут отдавать только TLS 1.2, HTTP/3 выключится. Продолжить?" y && _menu_run --tls compat ;;
+					3) _menu_run --tls modern ;;
 				esac
 				;;
 			phpadd)      _menu_run --add-php ;;
