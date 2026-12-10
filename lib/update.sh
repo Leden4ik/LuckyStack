@@ -454,6 +454,9 @@ run_update_mode() {
 	# Плагин firewall ISPConfig мог сработать по ходу обновления — ещё раз в самом конце
 	declare -F _ufw_ensure_enabled >/dev/null && ( _ufw_ensure_enabled )
 
+	# TLS_MODE=compat: сборка nginx, ISPConfig и наши шаги выше могли вернуть TLS 1.3 и HTTP/3
+	declare -F tls_apply >/dev/null && [[ "${TLS_MODE:-modern}" == compat && "${WEBSERVER:-nginx}" == nginx ]] 		&& _upd_run "TLS: только 1.2, без HTTP/3 (TLS_MODE=compat)" tls_apply
+
 	# Сайты после обновления: что сломалось, попадает в UPD_FAILED (итог, журнал панели, уведомление)
 	[[ -n "$_sc_before" ]] && sc_after_update "$_sc_before" "$_nginx_rebuilt" "$_ispc_updated"
 

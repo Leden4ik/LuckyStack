@@ -930,9 +930,9 @@ _ispconfig_modernize_panel_vhosts() {
 	_ispconfig_modernize_masters
 }
 
-# HTTP/3 для панели и apps: nginx собран с ним и PANEL_HTTP3=y.
+# HTTP/3 для панели и apps: nginx собран с ним, PANEL_HTTP3=y и не включён TLS_MODE=compat.
 _panel_http3() {
-	if [[ "${NGX_HTTP3:-${HTTP3:-n}}" == "y" && "${PANEL_HTTP3:-n}" == "y" ]]; then echo y; else echo n; fi
+	if [[ "${NGX_HTTP3:-${HTTP3:-n}}" == "y" && "${PANEL_HTTP3:-n}" == "y" && "${TLS_MODE:-modern}" != compat ]]; then echo y; else echo n; fi
 }
 
 # Положить модернизированные мастера панели/apps в conf-custom.

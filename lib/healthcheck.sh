@@ -254,7 +254,7 @@ run_healthcheck() {
 		fi
 		# HTTP/3 (QUIC): если собран — он по UDP/443. Проверяем, что nginx реально
 		# слушает UDP/443 и что ufw его не режет (иначе тихий откат на HTTP/2).
-		if ((have_web)) && [[ "${WEBSERVER:-nginx}" == "nginx" && "${NGX_HTTP3:-${HTTP3:-n}}" == "y" ]]; then
+		if ((have_web)) && [[ "${WEBSERVER:-nginx}" == "nginx" && "${NGX_HTTP3:-${HTTP3:-n}}" == "y" && "${TLS_MODE:-modern}" != compat ]]; then
 			if ss -H -lnu 2>/dev/null | awk '{print $4}' | grep -qE '[:.]443$'; then
 				_hc_ok "HTTP/3: nginx слушает UDP/443 (QUIC)"
 			else
@@ -266,6 +266,7 @@ run_healthcheck() {
 					|| _hc_warn "HTTP/3: UDP/443 закрыт в ufw — браузеры откатятся на HTTP/2 ('ufw allow 443/udp')"
 			fi
 		fi
+		((have_web)) && declare -F tls_hc >/dev/null && tls_hc
 		((have_panel)) && { _hc_listen "$panel_port" && _hc_ok "порт ${panel_port} (панель ISPConfig) слушается" \
 			|| _hc_fail "порт ${panel_port} (панель ISPConfig) НЕ слушается"; }
 		((have_db)) && { _hc_listen 3306 && _hc_ok "порт 3306 (MariaDB) слушается" || _hc_warn "порт 3306 (MariaDB) не слушается"; }

@@ -4,6 +4,15 @@
 возможностями. Обновиться: `luckyctl self-update`, вернуться назад:
 `luckyctl rollback luckystack`.
 
+## Не выпущено
+
+- Команда `luckyctl tls compat`: nginx отдаёт только TLS 1.2, HTTP/3 выключен (строки
+  `listen … quic`, `http3 on` и Alt-Svc закомментированы, из `ssl_protocols` убран TLSv1.3).
+  Для случая, когда из какой-то сети сайты перестают открываться и подозрение на TLS 1.3 или
+  QUIC. Правятся nginx.conf, conf.d, vhost'ы сайтов, панели и apps, шаблоны ISPConfig в
+  conf-custom и текст замороженных vhost'ов, `luckyctl update` накладывает правку заново.
+  `luckyctl tls modern` возвращает как было, `luckyctl tls` показывает, что сейчас отдаёт nginx.
+
 ## 0.1.16 — 2026-12-09
 
 - Команда `luckyctl ip-change СТАРЫЙ НОВЫЙ` для случая, когда хостер выдал серверу другой адрес.

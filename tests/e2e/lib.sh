@@ -9,7 +9,7 @@ E2E_ENV=/root/.luckystack-e2e.env
 E2E_API_USER=lstest
 
 FQDN="$(hostname -f 2>/dev/null || hostname)"
-PANEL_PORT="$(grep -oP '^ISPCONFIG_PANEL_PORT="?\K[0-9]+' /etc/luckystack/setup.conf 2>/dev/null | head -1)"
+PANEL_PORT="$(grep -oP '^ISPCONFIG_PANEL_PORT=["'\'']?\K[0-9]+' /etc/luckystack/setup.conf 2>/dev/null | head -1)"
 PANEL_PORT="${PANEL_PORT:-8080}"
 SERVER_IP="$(ip -4 route get 1.1.1.1 2>/dev/null | grep -oE 'src [0-9.]+' | awk '{print $2; exit}')"
 M=(mariadb --defaults-extra-file=/root/.my.cnf)
