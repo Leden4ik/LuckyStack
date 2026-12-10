@@ -4,7 +4,7 @@
 возможностями. Обновиться: `luckyctl self-update`, вернуться назад:
 `luckyctl rollback luckystack`.
 
-## Не выпущено
+## 0.1.17 — 2026-12-10
 
 - Команда `luckyctl tls compat`: nginx отдаёт только TLS 1.2, HTTP/3 выключен (строки
   `listen … quic`, `http3 on` и Alt-Svc закомментированы, из `ssl_protocols` убран TLSv1.3).
