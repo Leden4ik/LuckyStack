@@ -10,6 +10,7 @@
 | TIMEZONE | Europe/Moscow | Часовой пояс для всего сервера |
 | DNS_RESOLVERS | auto, local, keep, адреса | DNS-резолверы в resolv.conf. auto меняет их, только если какой-то не отвечает: 127.0.0.1 (свой named), 1.1.1.1, 77.88.8.8, без named 1.1.1.1, 8.8.8.8, 77.88.8.8. local ставит named первым всегда. keep не трогает. Можно дать свои адреса через пробел, используются первые три. Прежний файл сохраняется в /var/backups/luckystack. Если ключа нет, resolv.conf не трогается |
 | IPV6_MODE | auto, prefer4, off, kernel | Режим IPv6. auto: наружу по IPv4 первым, только если IPv6 у хостера не работает. prefer4: всегда IPv4 первым, IPv6 остаётся. off: IPv6 выключен на сетевых интерфейсах через sysctl, без перезагрузки, ::1 на loopback остаётся. kernel: IPv6 выключен в ядре (ipv6.disable=1), нужна перезагрузка, строки listen [::] в nginx и Dovecot закомментированы. В off и kernel секции inet6 в /etc/network/interfaces закомментированы, бэкап в /var/backups/luckystack. Возврат в auto откатывает всё |
+| TLS_MODE | modern, compat | Что отдаёт nginx. modern: TLS 1.2 и 1.3, HTTP/3, если nginx собран с ним. compat: только TLS 1.2, HTTP/3 выключен. Меняется командой `luckyctl tls`, `luckyctl update` в compat применяет его заново |
 | UI_LANG | ru, en | Язык консоли и уведомлений |
 | SERVER_HAS_IPV6 | y, n | Определяется сам, задаётся только чтобы отключить IPv6 |
 | TUNE_SWAP | y, n | Создать swap-файл на сервере с малой памятью |

@@ -56,6 +56,18 @@ The new address must already be on an interface. The command makes it the main a
 
 Two things are left to me: the PTR of the new address (at the hoster, otherwise mail goes to spam) and the glue for ns1 at the registrar. The command reminds me at the end.
 
+## Sites do not open from some network {#tls}
+
+Sometimes sites and the panel open from everywhere except one network or country, while the server itself is fine. One suspicion in that case is that TLS 1.3 or HTTP/3 (QUIC) gets cut. You can check this by leaving only TLS 1.2 on the server:
+
+```
+luckyctl tls compat
+```
+
+After that sites, the panel and apps serve TLS 1.2 only, HTTP/3 is off. Site vhosts, ISPConfig templates (new sites are created the same way right away) and frozen vhosts are changed, `luckyctl update` applies it again. Browsers that remembered HTTP/3 try it first for up to a day and then switch to a normal connection by themselves. Mail is not touched.
+
+`luckyctl tls` shows what nginx serves now, `luckyctl tls modern` brings everything back. The same is in the menu: "nginx TLS". If sites still do not open from that network with TLS 1.2, it is not about TLS, and you can switch back.
+
 ## Notifications do not arrive {#notify}
 
 Press Test on the Notifications page. If it came to Telegram but not to email, look at the mail queue with `mailq` and at the Spam folder. For delivery to outside mailboxes the sender domain needs DKIM and SPF, they are turned on in ISPConfig for the mail domain.
