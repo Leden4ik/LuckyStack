@@ -12,6 +12,8 @@
   QUIC. Правятся nginx.conf, conf.d, vhost'ы сайтов, панели и apps, шаблоны ISPConfig в
   conf-custom и текст замороженных vhost'ов, `luckyctl update` накладывает правку заново.
   `luckyctl tls modern` возвращает как было, `luckyctl tls` показывает, что сейчас отдаёт nginx.
+  В меню то же: «TLS в nginx».
+- Сквозные тесты читают порт панели и из setup.conf, где значения в одинарных кавычках.
 
 ## 0.1.16 — 2026-12-09
 
