@@ -223,12 +223,21 @@ uninstall_security() {
 		local _bf
 		for _bf in /etc/ufw/before.rules /etc/ufw/before6.rules; do
 			[[ -f "$_bf" ]] && sed -i '\|# luckystack: restrict START|,\|# luckystack: restrict END|d' "$_bf" 2>/dev/null || true
+			[[ -f "$_bf" ]] && sed -i '\|# luckystack: antiscan START|,\|# luckystack: antiscan END|d' "$_bf" 2>/dev/null || true
 		done
+		# антисканер: таймер, служба наборов, хук в before.init, наборы ipset
+		systemctl disable --now ls-antiscan-update.timer ls-antiscan-sets.service >>"$SETUP_LOG" 2>&1 || true
+		[[ -f /etc/ufw/before.init ]] && sed -i '/ls-antiscan-sets/d' /etc/ufw/before.init 2>/dev/null || true
 		ufw --force reset >>"$SETUP_LOG" 2>&1 || true
 		ufw --force disable >>"$SETUP_LOG" 2>&1 || true
 	else
 		ui_info "${UI_D}[dry-run]${UI_NC} ufw reset/disable"
 	fi
+	if [[ "${DRY_RUN:-0}" != "1" ]] && command -v ipset >/dev/null 2>&1; then
+		ipset destroy ls_antiscan 2>/dev/null; ipset destroy ls_antiscan6 2>/dev/null
+	fi
+	_un_rm /etc/systemd/system/ls-antiscan-sets.service /etc/systemd/system/ls-antiscan-update.service \
+	       /etc/systemd/system/ls-antiscan-update.timer /usr/local/sbin/ls-antiscan-sets /var/lib/luckystack/antiscan
 	_un_rm /etc/fail2ban/jail.local /var/log/lynis.log /var/log/lynis-report.dat /var/log/rkhunter.log
 	# Автообновления безопасности и отчёт world-writable, добавленные установщиком
 	_un_purge unattended-upgrades

@@ -379,6 +379,10 @@ run_update_mode() {
 		if declare -F _ispconfig_deploy_trusted_panel >/dev/null && [[ -f /usr/local/ispconfig/server/lib/config.inc.php ]]; then
 			_upd_run "Панель Доверенные IP (CrowdSec + fail2ban)" _ispconfig_deploy_trusted_panel
 		fi
+		# 3.2.11d) Панель «Антисканер» (режим, списки, исключения, кто попадался)
+		if declare -F _ispconfig_deploy_antiscan_panel >/dev/null && command -v ufw >/dev/null 2>&1 && [[ -f /usr/local/ispconfig/server/lib/config.inc.php ]]; then
+			_upd_run "Панель Антисканер" _ispconfig_deploy_antiscan_panel
+		fi
 		# 3.2.11c) Настройки безопасности панели (тайм-аут сессии, длина пароля, IDS для admin)
 		if declare -F _ispconfig_security_settings >/dev/null && [[ -f /usr/local/ispconfig/server/lib/config.inc.php ]]; then
 			_upd_run "ISPConfig: тайм-аут сессии, длина пароля, IDS для admin" _ispconfig_security_settings
@@ -456,6 +460,10 @@ run_update_mode() {
 
 	# TLS_MODE=compat: сборка nginx, ISPConfig и наши шаги выше могли вернуть TLS 1.3 и HTTP/3
 	declare -F tls_apply >/dev/null && [[ "${TLS_MODE:-modern}" == compat && "${WEBSERVER:-nginx}" == nginx ]] 		&& _upd_run "TLS: только 1.2, без HTTP/3 (TLS_MODE=compat)" tls_apply
+
+	# Антисканер: ISPConfig и наши шаги выше могли переписать before.rules и before.init
+	declare -F antiscan_apply >/dev/null && [[ "${ANTISCAN:-off}" != off ]] \
+		&& _upd_run "Антисканер" antiscan_apply
 
 	# Сайты после обновления: что сломалось, попадает в UPD_FAILED (итог, журнал панели, уведомление)
 	[[ -n "$_sc_before" ]] && sc_after_update "$_sc_before" "$_nginx_rebuilt" "$_ispc_updated"

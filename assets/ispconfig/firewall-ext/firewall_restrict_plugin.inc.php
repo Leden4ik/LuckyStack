@@ -226,6 +226,9 @@ class firewall_restrict_plugin {
 		$f = '/etc/ufw/before.init';
 		$sh = "#!/bin/sh\n".
 			"# luckystack: гео-ipset'ы для firewall_restrict. Управляется ISPConfig-плагином, не редактируйте.\n".
+			// наборы антисканера (luckyctl antiscan): те же строки пишет lib/antiscan.sh
+			"# luckystack: наборы антисканера (ls-antiscan-sets)\n".
+			"case \"\$1\" in start|flush-on-reload) [ -x /usr/local/sbin/ls-antiscan-sets ] && /usr/local/sbin/ls-antiscan-sets || true ;; esac\n".
 			"GEODIR=".$this->geo_dir."\n".
 			"case \"\$1\" in\n".
 			"  start|flush-on-reload)\n".

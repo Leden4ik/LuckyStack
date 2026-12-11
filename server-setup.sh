@@ -96,6 +96,8 @@ DO_IPV6=0          # показать или сменить режим IPv6 (IPV
 IPV6_ARG=""        # auto|prefer4|off|kernel для --ipv6 (пусто — только показать)
 DO_TLS=0           # показать или сменить режим TLS nginx (TLS_MODE) и выйти
 TLS_ARG=""         # modern|compat для --tls (пусто — только показать)
+DO_ANTISCAN=0      # антисканер: показать или сменить режим (ANTISCAN), списки, исключения и выйти
+AS_ARGS=()         # аргументы --antiscan (status|watch|block|off|update|lists|allow|top|json)
 DO_IPCHANGE=0      # сменить внешний IPv4 сервера (--ip-change СТАРЫЙ НОВЫЙ) и выйти
 IPC_OLD=""; IPC_NEW=""
 IPC_WITH_ENV=0     # --with-env: менять адрес и в .env сайтов
@@ -153,6 +155,8 @@ Flags:
                    IPv6 mode: auto, IPv4 first always, off on interfaces, off in the kernel
   --tls [modern|compat]
                    nginx TLS: modern (TLS 1.2 and 1.3, HTTP/3) or compat (TLS 1.2 only, no HTTP/3)
+  --antiscan [watch|block|off|update|lists|allow|top]
+                   Anti-scanner: drop or just count new connections from scanner networks
   --ip-change OLD NEW [--with-env]
                    Move the server to a new IPv4: outgoing address, interfaces, hosts, ISPConfig
                    DNS and server IP, fail2ban, CrowdSec, rspamd; with --with-env also site .env
@@ -210,6 +214,8 @@ LuckyStack v$VERSION, установщик сервера
                    Режим IPv6: auto, всегда IPv4 первым, выключить на интерфейсах, выключить в ядре
   --tls [modern|compat]
                    TLS в nginx: modern (TLS 1.2 и 1.3, HTTP/3) или compat (только TLS 1.2, без HTTP/3)
+  --antiscan [watch|block|off|update|lists|allow|top]
+                   Антисканер: отбрасывать или только считать соединения из сетей сканеров
   --ip-change СТАРЫЙ НОВЫЙ [--with-env]
                    Перевести сервер на новый IPv4: исходящий адрес, interfaces, hosts, DNS и адрес
                    сервера в ISPConfig, fail2ban, CrowdSec, rspamd; с --with-env ещё .env сайтов
@@ -257,6 +263,8 @@ while (($#)); do
 		               while [[ -n "${2:-}" && "${2:-}" != --* ]]; do RES_ARG="${RES_ARG:+$RES_ARG }$2"; shift; done ;;
 		--ipv6)        DO_IPV6=1; if [[ -n "${2:-}" && "${2:-}" != --* ]]; then IPV6_ARG="$2"; shift; fi ;;
 		--tls)         DO_TLS=1; if [[ -n "${2:-}" && "${2:-}" != --* ]]; then TLS_ARG="$2"; shift; fi ;;
+		--antiscan)    DO_ANTISCAN=1
+		               while [[ -n "${2:-}" && "${2:-}" != --* ]]; do AS_ARGS+=("$2"); shift; done ;;
 		--ip-change)   DO_IPCHANGE=1
 		               if [[ -n "${2:-}" && "${2:-}" != --* ]]; then IPC_OLD="$2"; shift; fi
 		               if [[ -n "${2:-}" && "${2:-}" != --* ]]; then IPC_NEW="$2"; shift; fi ;;
@@ -274,7 +282,7 @@ done
 # --- Валидация взаимоисключающих режимов/флагов ------------------------------
 # (до загрузки библиотек — поэтому обычный echo, а не ui_*)
 _modes=0
-for _m in "$DO_STATUS" "$DO_HEALTHCHECK" "$DO_SECREL" "$DO_MAILREP" "$DO_SITES" "$DO_WW_FIX" "$DO_CHANGES" "$DO_DIAGNOSTICS" "$DO_RESTORE" "$DO_UPDATE" "$DO_ROLLBACK" "$DO_ADOPT" "$DO_UNINSTALL" "$DO_PHP_REMOVE" "$DO_PHP_ADD" "$DO_TIMEZONE" "$DO_RESOLVERS" "$DO_IPV6" "$DO_SELF_UPDATE" "$DO_CHECK_UPDATE" "$DO_INSTALL_CODE"; do
+for _m in "$DO_STATUS" "$DO_HEALTHCHECK" "$DO_SECREL" "$DO_MAILREP" "$DO_SITES" "$DO_WW_FIX" "$DO_CHANGES" "$DO_DIAGNOSTICS" "$DO_RESTORE" "$DO_UPDATE" "$DO_ROLLBACK" "$DO_ADOPT" "$DO_UNINSTALL" "$DO_PHP_REMOVE" "$DO_PHP_ADD" "$DO_TIMEZONE" "$DO_RESOLVERS" "$DO_IPV6" "$DO_TLS" "$DO_ANTISCAN" "$DO_SELF_UPDATE" "$DO_CHECK_UPDATE" "$DO_INSTALL_CODE"; do
 	(( _m )) && (( _modes++ ))
 done
 if (( _modes > 1 )); then
@@ -326,7 +334,7 @@ type i18n_load >/dev/null 2>&1 && i18n_load "${UI_LANG:-ru}"
 for _stage_lib in changes resolvers ipv6 preflight database nginx apache webserver php nodejs dbtools monit \
                    mail rspamd dns ftp ssl security webmail ispconfig \
                    hostcert rcplugins maildeliver mailsni tuning backup malware notify \
-                   sitecheck update secrel mailrep healthcheck uninstall ipchange tls; do
+                   sitecheck update secrel mailrep healthcheck uninstall ipchange tls antiscan; do
 	[[ -f "$LIB_DIR/${_stage_lib}.sh" ]] && . "$LIB_DIR/${_stage_lib}.sh"
 done
 
@@ -1633,6 +1641,7 @@ main_menu() {
 		labels+=("IPv6: IPv4 первым или выключить");              actions+=(ipv6)
 		[[ "${WEBSERVER:-nginx}" == nginx ]] && command -v nginx >/dev/null 2>&1 \
 			&& { labels+=("TLS в nginx: только 1.2 без HTTP/3 или как обычно"); actions+=(tls); }
+		command -v ufw >/dev/null 2>&1 && { labels+=("Антисканер: сети сканеров и СКИПА"); actions+=(antiscan); }
 		labels+=("Состояние системы (что установлено + версии)");  actions+=(status)
 		labels+=("Проверка здоровья сервера (healthcheck)");       actions+=(health)
 		labels+=("Проверка блокировки почтовых портов хостером");  actions+=(mailports)
@@ -1719,6 +1728,29 @@ main_menu() {
 					1) _menu_run --tls ;;
 					2) ui_confirm "Сайты, панель и apps будут отдавать только TLS 1.2, HTTP/3 выключится. Продолжить?" y && _menu_run --tls compat ;;
 					3) _menu_run --tls modern ;;
+				esac
+				;;
+			antiscan)
+				UI_MENU_ZERO="Назад"
+				ui_menu "Антисканер" 1 \
+					"Показать состояние" \
+					"Наблюдение: только считать совпадения (watch)" \
+					"Блокировать новые соединения из списков (block)" \
+					"Выключить (off)" \
+					"Обновить списки сейчас" \
+					"Выбрать списки" \
+					"Добавить исключение"
+				case "$UI_MENU_CHOICE" in
+					1) _menu_run --antiscan ;;
+					2) _menu_run --antiscan watch ;;
+					3) ui_confirm "Новые соединения из сетей сканеров будут отбрасываться. Продолжить?" y && _menu_run --antiscan block ;;
+					4) _menu_run --antiscan off ;;
+					5) _menu_run --antiscan update ;;
+					6) ui_input "Списки через пробел: scan (сканеры), skipa (СКИПА), gov (сети госорганов)"
+					   # shellcheck disable=SC2086
+					   [[ -n "$UI_INPUT" ]] && _menu_run --antiscan lists $UI_INPUT ;;
+					7) ui_input "IP или подсеть, которые не блокировать (пусто — назад)"
+					   [[ -n "$UI_INPUT" ]] && _menu_run --antiscan allow add "$UI_INPUT" ;;
 				esac
 				;;
 			phpadd)      _menu_run --add-php ;;
@@ -1890,6 +1922,16 @@ main() {
 		config_load || true
 		if declare -F run_tls_mode >/dev/null; then ch_run "tls${TLS_ARG:+ $TLS_ARG}" run_tls_mode; exit $?; fi
 		ui_error "lib/tls.sh не подключён."; exit 1
+	fi
+
+	# Антисканер: режим, списки, исключения. json для панели идёт без журнала изменений.
+	if ((DO_ANTISCAN)); then
+		config_load || true
+		declare -F run_antiscan_mode >/dev/null || { ui_error "lib/antiscan.sh не подключён."; exit 1; }
+		case "${AS_ARGS[0]:-status}" in
+			status|json|top|rebuild) run_antiscan_mode; exit $? ;;
+			*) ch_run "antiscan ${AS_ARGS[*]}" run_antiscan_mode; exit $? ;;
+		esac
 	fi
 
 	# Смена внешнего IPv4 сервера

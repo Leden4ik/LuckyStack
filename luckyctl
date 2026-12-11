@@ -79,6 +79,8 @@ luckyctl $(version_of "$SS"), команда LuckyStack
                            на интерфейсах, выключить в ядре (нужна перезагрузка)
   tls [modern|compat]      TLS в nginx: как обычно (1.2 и 1.3, HTTP/3) или только
                            TLS 1.2 без HTTP/3, если из какой-то сети сайты не открываются
+  antiscan [watch|block|off|update|lists|allow|top]
+                           антисканер: считать или отбрасывать соединения из сетей сканеров и СКИПА
   ip-change СТАРЫЙ НОВЫЙ [--with-env] [--dry-run]
                            перевести сервер на новый IP, когда хостер выдал другой
 
@@ -138,6 +140,8 @@ Maintenance
                            off in the kernel (needs a reboot)
   tls [modern|compat]      nginx TLS: as usual (1.2 and 1.3, HTTP/3) or TLS 1.2 only
                            without HTTP/3, when sites don't open from some network
+  antiscan [watch|block|off|update|lists|allow|top]
+                           anti-scanner: count or drop connections from scanner networks
   ip-change OLD NEW [--with-env] [--dry-run]
                            move the server to a new IP when the hoster gives you another one
 
@@ -193,6 +197,14 @@ help_for() {
 		           echo "Правит nginx.conf, conf.d, vhost'ы сайтов, панели и apps, шаблоны ISPConfig и замороженные vhost'ы."
 		           echo "Правки помечены, modern снимает ровно их. Прежние файлы в /var/backups/luckystack/tls-ДАТА."
 		           echo "Без режима показывает, что сейчас отдаёт nginx." ;;
+		antiscan)  echo "luckyctl antiscan [status]              режим, списки, совпадения, кто попадался"
+		           echo "luckyctl antiscan watch | block | off    наблюдение, блокировка, выключить"
+		           echo "luckyctl antiscan update                 скачать списки сейчас (сами обновляются раз в сутки)"
+		           echo "luckyctl antiscan lists scan skipa gov   какие списки включены (по умолчанию scan skipa)"
+		           echo "luckyctl antiscan allow [add|del IP [комментарий]]   свои исключения"
+		           echo "luckyctl antiscan top [дней]             кто попадал под правило (выборка из журнала ядра)"
+		           echo "Наблюдение только считает и пишет в журнал, блок отбрасывает новые соединения из списков."
+		           echo "Адреса сервера, SSH-сессии, доверенные IP панели и админские IP не блокируются никогда." ;;
 		*)         usage ;;
 	esac
 }
@@ -234,6 +246,14 @@ help_for_en() {
 		           echo "Changes nginx.conf, conf.d, site, panel and apps vhosts, ISPConfig templates and frozen vhosts."
 		           echo "Changes are marked, modern removes exactly them. Old files go to /var/backups/luckystack/tls-DATE."
 		           echo "Without a mode it shows what nginx serves now." ;;
+		antiscan)  echo "luckyctl antiscan [status]              mode, lists, matches, who got caught"
+		           echo "luckyctl antiscan watch | block | off    watch, block, turn off"
+		           echo "luckyctl antiscan update                 download the lists now (they update daily by themselves)"
+		           echo "luckyctl antiscan lists scan skipa gov   which lists are on (scan skipa by default)"
+		           echo "luckyctl antiscan allow [add|del IP [comment]]   your own exceptions"
+		           echo "luckyctl antiscan top [days]             who matched the rule (sample from the kernel log)"
+		           echo "Watch only counts and logs, block drops new connections from the lists."
+		           echo "Server addresses, SSH sessions, panel trusted IPs and admin IPs are never blocked." ;;
 		*)         usage ;;
 	esac
 }
@@ -281,6 +301,9 @@ case "$cmd" in
 	tls)          need_root "$cmd"
 	              case "${1:-}" in ""|modern|compat) ;; *) help_for tls; exit 2 ;; esac
 	              run_ss --tls "$@" ;;
+	antiscan)     need_root "$cmd"
+	              case "${1:-}" in ""|status|watch|block|off|update|lists|allow|top|json|rebuild) ;; *) help_for antiscan; exit 2 ;; esac
+	              run_ss --antiscan "$@" ;;
 	ip-change)    need_root "$cmd"
 	              [[ $# -ge 2 && "$1" != -* && "$2" != -* ]] || { help_for ip-change; exit 2; }
 	              run_ss --ip-change "$@" ;;

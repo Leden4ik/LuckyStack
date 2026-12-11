@@ -15,6 +15,7 @@ if($app->auth->is_admin()) {
 		array('firewall_restrict_list.php', 'admin/firewall_restrict_list.php', 'firewall_restrict_list', 'Firewall IP-rules', 'Firewall: правила по IP', true),
 		array('ufw_block_list.php', 'admin/ufw_block_list.php', 'ufw_block_list', 'Firewall block-list', 'Firewall: блок-лист', true),
 		array('trusted_ips.php', 'admin/trusted_ips.php', 'trusted_ips', 'Trusted IPs', 'Доверенные IP', true),
+		array('antiscan.php', 'admin/antiscan.php', 'antiscan', 'Anti-scanner', 'Антисканер', true),
 		array('crowdsec_list.php', 'admin/crowdsec_list.php', 'crowdsec_list', 'CrowdSec', 'CrowdSec', true),
 		array('fail2ban_list.php', 'admin/fail2ban_list.php', 'fail2ban_list', 'Fail2ban', 'Fail2ban', true),
 		array('nodecomposer.php', 'admin/nodecomposer.php?tool=node', 'node_apps', 'Node.js', 'Node.js', '@@NODE@@' === 'y'),

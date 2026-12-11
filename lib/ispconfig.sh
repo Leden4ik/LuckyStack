@@ -594,6 +594,9 @@ stage_ispconfig() {
 	# 8.17b) Панель «Доверенные IP» — CrowdSec allowlist + fail2ban ignoreip (гейт по cscli/fail2ban)
 	_ispconfig_deploy_trusted_panel
 
+	# 8.17d) Панель «Антисканер» — режим, списки сетей сканеров, исключения (гейт по ufw)
+	_ispconfig_deploy_antiscan_panel
+
 	# 8.17c) Ограничение phpMyAdmin ещё раз: на этапе phpmyadmin apps-vhost ISPConfig ещё не было,
 	#        а правила доступа нужно подключить и в него (иначе phpMyAdmin на порту apps открыт всем)
 	declare -F _dbadmin_restrict >/dev/null && _dbadmin_restrict
@@ -1906,6 +1909,60 @@ CRON
 		ui_success "Панель «Доверенные IP» развёрнута (меню «Дополнения» → Trusted IPs; CrowdSec allowlist + fail2ban ignoreip + cron)."
 	else
 		ui_warn "php -l страниц «Доверенные IP» не прошёл — панель не развёрнута."
+	fi
+}
+
+# Панель «Антисканер»: режим (выключен, наблюдение, блок), списки, свои исключения, кто попадался.
+# Интерфейс не root, поэтому действия идут очередью ss_antiscan_job, а root-cron
+# ss-antiscan-sync.php выполняет их через luckyctl antiscan и кладёт состояние (luckyctl antiscan
+# json) в ss_antiscan_state. Он же пересобирает исключения, когда меняются «Доверенные IP».
+# Гейт: есть ufw. Вызывается из stage_ispconfig (8.17d) и из --update.
+_ispconfig_deploy_antiscan_panel() {
+	[[ -d /usr/local/ispconfig/interface/web/admin ]] || return 0
+	command -v ufw >/dev/null 2>&1 || { log "antiscan-panel: нет ufw — пропуск"; return 0; }
+	[[ "${DRY_RUN:-0}" == "1" ]] && { ui_info "${UI_D}[dry-run]${UI_NC} панель «Антисканер»"; return 0; }
+	_ispconfig_deploy_panel_common || { ui_warn "Общая часть панелей не установилась — панель пропущена."; return 0; }
+	ui_step "Панель «Антисканер» (сети сканеров и СКИПА)"
+	local base="${ASSETS_DIR:-$SCRIPT_DIR/assets}/ispconfig/antiscan-panel"
+	[[ -d "$base" ]] || { ui_warn "assets antiscan-panel не найдены — пропуск."; return 0; }
+
+	_ispc_mysql <<'SQL' >>"$SETUP_LOG" 2>&1 || true
+CREATE TABLE IF NOT EXISTS ss_antiscan_job (
+  id int(11) unsigned NOT NULL auto_increment,
+  action varchar(16) NOT NULL default '',
+  arg varchar(255) NOT NULL default '',
+  status enum('pending','done','error') NOT NULL default 'pending',
+  result text,
+  created datetime default NULL,
+  created_by varchar(64) NOT NULL default '',
+  processed datetime default NULL,
+  PRIMARY KEY (id)
+) DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS ss_antiscan_state (
+  name varchar(32) NOT NULL,
+  value mediumtext,
+  updated datetime default NULL,
+  PRIMARY KEY (name)
+) DEFAULT CHARSET=utf8mb4;
+SQL
+
+	local IFc=/usr/local/ispconfig/interface/web/admin okphp=1
+	php -l "$base/admin/antiscan.php"   >/dev/null 2>&1 || okphp=0
+	php -l "$base/ss-antiscan-sync.php" >/dev/null 2>&1 || okphp=0
+	if ((okphp)); then
+		install -o ispconfig -g ispconfig -m 644 "$base/admin/antiscan.php" "$IFc/" 2>>"$SETUP_LOG"
+		install -o ispconfig -g ispconfig -m 644 "$base/admin/lib/lang/"*_antiscan.lng "$IFc/lib/lang/" 2>>"$SETUP_LOG"
+		mkdir -p /usr/local/ispconfig/server/scripts
+		install -o root -g root -m 750 "$base/ss-antiscan-sync.php" /usr/local/ispconfig/server/scripts/ss-antiscan-sync.php
+		cat > /etc/cron.d/ss-antiscan-panel <<'CRON'
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# luckystack: панель «Антисканер» → luckyctl antiscan (очередь действий и состояние для страницы)
+* * * * * root /usr/bin/php /usr/local/ispconfig/server/scripts/ss-antiscan-sync.php >/dev/null 2>&1
+CRON
+		chmod 644 /etc/cron.d/ss-antiscan-panel
+		ui_success "Панель «Антисканер» развёрнута (меню «Дополнения» → Антисканер)."
+	else
+		ui_warn "php -l страниц «Антисканер» не прошёл — панель не развёрнута."
 	fi
 }
 

@@ -267,6 +267,7 @@ run_healthcheck() {
 			fi
 		fi
 		((have_web)) && declare -F tls_hc >/dev/null && tls_hc
+		declare -F antiscan_hc >/dev/null && antiscan_hc
 		((have_panel)) && { _hc_listen "$panel_port" && _hc_ok "порт ${panel_port} (панель ISPConfig) слушается" \
 			|| _hc_fail "порт ${panel_port} (панель ISPConfig) НЕ слушается"; }
 		((have_db)) && { _hc_listen 3306 && _hc_ok "порт 3306 (MariaDB) слушается" || _hc_warn "порт 3306 (MariaDB) не слушается"; }
