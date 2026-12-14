@@ -21,6 +21,19 @@ setup() {
 	[ "$output" = "1.1.1.1 8.8.8.8 9.9.9.10" ]
 }
 
+@test "Яндекс только когда из остальных отвечают меньше трёх" {
+	# shellcheck disable=SC2086
+	run _res_pick $RES_WITH_LOCAL
+	[ "$output" = "127.0.0.1 1.1.1.1 8.8.8.8" ]
+	# shellcheck disable=SC2086
+	run _res_pick $RES_PUBLIC
+	[ "$output" = "1.1.1.1 8.8.8.8 9.9.9.10" ]
+	DEAD="8.8.8.8 9.9.9.10"
+	# shellcheck disable=SC2086
+	run _res_pick $RES_PUBLIC
+	[ "$output" = "1.1.1.1 77.88.8.8" ]
+}
+
 @test "повторы не берутся" {
 	run _res_pick 1.1.1.1 1.1.1.1 8.8.8.8
 	[ "$output" = "1.1.1.1 8.8.8.8" ]

@@ -15,8 +15,10 @@
 
 RES_MARK='# luckystack: DNS_RESOLVERS'
 RES_PROBE=deb.debian.org
-RES_WITH_LOCAL="127.0.0.1 1.1.1.1 77.88.8.8 8.8.8.8 9.9.9.10"
-RES_PUBLIC="1.1.1.1 8.8.8.8 77.88.8.8 9.9.9.10"
+# Берутся первые три отвечающих. Яндекс последним: на сервере за рубежом российский DNS ни к чему,
+# он попадает в resolv.conf, только если из остальных отвечают меньше трёх (бывает у хостеров в РФ).
+RES_WITH_LOCAL="127.0.0.1 1.1.1.1 8.8.8.8 9.9.9.10 77.88.8.8"
+RES_PUBLIC="1.1.1.1 8.8.8.8 9.9.9.10 77.88.8.8"
 RES_BACKUP_DIR=/var/backups/luckystack
 
 # Кто ведёт resolv.conf: file (обычный файл), resolved (systemd-resolved), nm, other:<куда ссылка>
