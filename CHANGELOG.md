@@ -4,7 +4,7 @@
 возможностями. Обновиться: `luckyctl self-update`, вернуться назад:
 `luckyctl rollback luckystack`.
 
-## Не выпущено
+## 0.1.19 — 2026-12-14
 
 - `luckyctl resolvers auto` и `local` ставят Яндекс DNS 77.88.8.8 последним: он попадает в
   resolv.conf, только если из своего named, 1.1.1.1, 8.8.8.8 и 9.9.9.10 отвечают меньше трёх.
