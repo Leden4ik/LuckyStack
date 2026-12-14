@@ -17,6 +17,18 @@ What LuckyStack turns on during installation, part by part.
 
 ![The Fail2ban panel: jail status, unbanning and manually banning an address](img/fail2ban.webp)
 
+## Anti-scanner {#antiscan}
+
+New incoming connections from scanner networks, including SKIPA (the Roskomnadzor scanner), can be just counted or dropped. The anti-scanner is off by default.
+
+- The lists are public, from [traffic-guard-lists](https://github.com/shadow-netlab/traffic-guard-lists): scan (scanners), skipa (SKIPA) and gov (government networks, about 300 thousand addresses). scan and skipa are on by default. Regular visitors match gov too.
+- The lists update once a day. Every entry is checked, private networks and too wide subnets are dropped. If a list fails to download or comes suspiciously short, the previous one stays.
+- Watch: matches are counted and written to the kernel log, nobody is blocked. Block: new connections from the lists are dropped, open ones are not cut.
+- Never blocked: server addresses, current SSH sessions, trusted IPs, admin IPs from the settings and your own exceptions.
+- `luckyctl antiscan` and the Anti-scanner page in the panel show who matched, on which ports and in which lists.
+
+Start with watch. Scanner lists also cover subnets with regular users, add them to the exceptions before turning on blocking.
+
 ## Access {#access}
 
 - The panel opens only by the server name. A request by IP gets an empty response, so scanners do not see that ISPConfig is on the server.

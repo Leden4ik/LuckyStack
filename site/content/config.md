@@ -50,6 +50,8 @@
 |---|---|---|
 | FIREWALL | crowdsec, ufw, none | Чем защищаться |
 | CROWDSEC_WITH_UFW | y, n | ufw с закрытыми портами вместе с CrowdSec |
+| ANTISCAN | off, watch, block | Антисканер: выключен (по умолчанию), наблюдение или блок. Меняется командой `luckyctl antiscan` или в панели |
+| ANTISCAN_LISTS | scan, skipa, gov | Какие списки включены, по умолчанию `scan skipa` |
 | SSH_PORT | число | Порт SSH |
 | SSH_ALLOW_IPS | IP через пробел | С каких адресов пускать по SSH, пусто значит со всех |
 | SSH_HARDEN | y, n | Вход только по ключу |

@@ -38,6 +38,11 @@ Any command can be run once in the other language, the `--lang` key goes anywher
 | tls | What nginx serves now: whether TLS 1.3 is in the config and UDP/443 is open for HTTP/3 |
 | tls compat | TLS 1.2 only, HTTP/3 off. For when sites stop opening from some network and TLS 1.3 or QUIC is suspected. Site, panel and apps vhosts, ISPConfig templates and frozen vhosts are changed, `update` applies it again |
 | tls modern | Bring back TLS 1.3 and HTTP/3, exactly the compat changes are removed |
+| antiscan | Anti-scanner: mode, lists, how many matches and who matched. Details in [Anti-scanner](security.md#antiscan) |
+| antiscan watch | Watch: matches with the scanner lists are only counted and logged |
+| antiscan block | New connections from the listed networks are dropped, open ones are not cut |
+| antiscan off | Turn off, the rules and ipset sets are removed |
+| antiscan allow add 1.2.3.0/24 office | Your own exceptions, `allow del` removes one |
 | ip-change 1.2.3.4 5.6.7.8 | Move the server to a new IP when the hoster gives you another one: outgoing address, interfaces, hosts, DNS and the server IP in ISPConfig, fail2ban, CrowdSec, rspamd. `--dry-run` shows what will change, `--with-env` also changes the address in site .env files |
 | adopt | Add backup, notifications and protection to a server that was set up by hand |
 | diagnostics | Collect an archive for troubleshooting, without passwords and keys |

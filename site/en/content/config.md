@@ -50,6 +50,8 @@ All the wizard answers are kept in `/etc/luckystack/setup.conf`. It can be edite
 |---|---|---|
 | FIREWALL | crowdsec, ufw, none | What protects the server |
 | CROWDSEC_WITH_UFW | y, n | ufw with closed ports together with CrowdSec |
+| ANTISCAN | off, watch, block | Anti-scanner: off (default), watch or block. Changed with `luckyctl antiscan` or in the panel |
+| ANTISCAN_LISTS | scan, skipa, gov | Which lists are on, `scan skipa` by default |
 | SSH_PORT | number | SSH port |
 | SSH_ALLOW_IPS | space-separated IPs | Which addresses are allowed in over SSH, empty means all |
 | SSH_HARDEN | y, n | Key-only login |

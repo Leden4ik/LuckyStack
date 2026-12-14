@@ -12,6 +12,7 @@ Everything LuckyStack adds to ISPConfig is collected in one menu group: System â
 | Firewall IP-rules | Which ports are open to which addresses. Replaces the native ISPConfig Firewall, where a port is opened only to all addresses at once |
 | Firewall blocklist (ufw) | Block an address or a whole subnet, with a comment |
 | Trusted IPs | Addresses that neither CrowdSec nor fail2ban bans: your office, your monitoring |
+| Anti-scanner | Mode (off, watch, block), lists, who matched and your own exceptions. Details in [Anti-scanner](security.md#antiscan) |
 | CrowdSec | Who is banned right now, for what and from where, lifting a ban |
 | Fail2ban | Jail status, the list of bans, unbanning |
 | Node.js / Composer | Versions, updating Composer, checking site dependencies for known vulnerabilities |
