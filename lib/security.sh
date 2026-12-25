@@ -359,8 +359,8 @@ _security_fix_stack_perms() {
 # SEC_DIR_LISTING=y оставляет просмотр, если он нужен своим скриптам.
 _security_dir_listing() {
 	[[ "${SEC_DIR_LISTING:-n}" == "y" ]] && return 0
-	[[ "${DRY_RUN:-0}" == "1" ]] && { ui_info "${UI_D}[dry-run]${UI_NC} каталоги сайтов, почты и веб-журналов: 0711"; return 0; }
-	local r="${SEC_DIRS_ROOT:-}" d m n=0
+	[[ "${DRY_RUN:-0}" == "1" ]] && { ui_info "${UI_D}[dry-run]${UI_NC} каталоги сайтов, почты и веб-журналов: 0711, файлы настроек сайтов: 0600"; return 0; }
+	local r="${SEC_DIRS_ROOT:-}" d m n=0 c=0
 	for d in "$r/var/www" "$r/var/www/clients" "$r"/var/www/clients/client* "$r/var/log/ispconfig/httpd" "$r/var/vmail"; do
 		[[ -d "$d" ]] || continue
 		[[ "$d" == */clients/client* && -L "$d" ]] && continue
@@ -373,11 +373,38 @@ _security_dir_listing() {
 	done
 	if ((n)); then
 		ui_success "Каталоги сайтов, почты и веб-журналов: просмотр списка закрыт для других пользователей (${n} шт.)."
+	fi
+	_security_conf_modes
+	((c)) && ui_success "Файлы настроек сайтов (nginx, PHP-FPM, cron): закрыты от других пользователей (${c} шт.)."
+	if ((n + c)); then
 		# отчёт для страницы «Проверка безопасности», иначе она обновится только ночью
 		local I=/usr/local/ispconfig/server
 		[[ -z "$r" && -f "$I/lib/classes/cron.d/100-monitor_file_modes.inc.php" && -f "$I/cron_debug.php" ]] \
 			&& (cd "$I" && timeout 60 php -q cron_debug.php --cronjob=100-monitor_file_modes.inc.php) >>"$SETUP_LOG" 2>&1
 	fi
+	return 0
+}
+
+# Файлы настроек сайтов (vhost, пулы PHP-FPM, задания cron) читают службы, запущенные от root, другим они
+# не нужны. ISPConfig 3.4 создаёт их с 0600, у прежних права не меняет. Счётчик c и корень r из
+# _security_dir_listing.
+_security_conf_modes() {
+	local f m dom
+	while IFS= read -r -d '' f; do
+		m="$(stat -c %a "$f")"
+		if [[ "$m" == 644 ]]; then chmod 600 "$f"; else chmod o-rwx "$f"; fi || continue
+		log "conf-modes: ${f} ${m} → $(stat -c %a "$f")"
+		c=$((c + 1))
+	done < <(find "$r"/etc/nginx/sites-available "$r"/etc/apache2/sites-available "$r"/etc/php/*/fpm/pool.d "$r"/etc/cron.d \
+		-maxdepth 1 -type f \( -name '*.vhost*' -o -name 'web[0-9]*.conf' -o -name 'ispc_*' \) -perm -0004 -print0 2>/dev/null)
+	# замороженный vhost страница заморозки в панели сверяет с базой, ей нужно чтение
+	declare -F _ispc_mysql >/dev/null || return 0
+	while IFS= read -r dom; do
+		[[ "$dom" =~ ^[A-Za-z0-9._-]+$ ]] || continue
+		for f in "$r/etc/nginx/sites-available/${dom}.vhost" "$r/etc/apache2/sites-available/${dom}.vhost"; do
+			[[ -f "$f" && ! -L "$f" ]] && chgrp ispconfig "$f" 2>/dev/null && chmod 640 "$f"
+		done
+	done < <(_ispc_mysql -N -B -e "SELECT domain FROM web_domain WHERE freeze_vhost='y'" 2>/dev/null)
 	return 0
 }
 

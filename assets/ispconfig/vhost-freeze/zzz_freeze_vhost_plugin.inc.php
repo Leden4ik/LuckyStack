@@ -75,6 +75,7 @@ class zzz_freeze_vhost_plugin {
 		if(isset($rec['active']) && $rec['active'] === 'n') return;
 
 		if(!is_dir($this->frozen_dir)) @mkdir($this->frozen_dir, 0750, true);
+		$this->panel_read($vhost_file);
 
 		$content = isset($rec['freeze_vhost_content']) ? (string)$rec['freeze_vhost_content'] : '';
 		$content = str_replace("\r\n", "\n", $content);
@@ -157,6 +158,12 @@ class zzz_freeze_vhost_plugin {
 		exec($reload_cmd.' >/dev/null 2>&1');
 		if($domain_id > 0) $app->db->query("UPDATE web_domain SET freeze_vhost_status = ? WHERE domain_id = ?", 'ok '.date('Y-m-d H:i').$note, $domain_id);
 		$this->log("freeze_vhost: применён замороженный vhost для $domain.", LOGLEVEL_DEBUG);
+	}
+
+	// ISPConfig 3.4 каждый раз создаёт файл vhost с правами 0600, а страница заморозки сверяет его с базой
+	// от пользователя панели. Даём чтение группе ispconfig, остальным файл закрыт.
+	function panel_read($file) {
+		if(is_file($file) && !is_link($file) && @chgrp($file, 'ispconfig')) @chmod($file, 0640);
 	}
 
 	// Адреса PHP в vhost, без CGI и HHVM: у них своя жизнь.

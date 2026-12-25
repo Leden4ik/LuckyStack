@@ -71,6 +71,20 @@ setup() {
 	[ "$(stat -c %a "$r/var/www/clients/client1/web1")" = 755 ]
 }
 
+@test "файлы настроек сайтов: 644 → 600, замороженный vhost читает панель, чужое не трогается" {
+	export SEC_DIRS_ROOT="${BATS_TEST_TMPDIR}/r"; r="$SEC_DIRS_ROOT"; n="$r/etc/nginx/sites-available" p="$r/etc/php/8.4/fpm/pool.d"
+	mkdir -p "$n" "$p" "$r/etc/cron.d" "$r/var/www"
+	touch "$n/a.example.vhost" "$n/ice.example.vhost" "$n/other" "$p/web1.conf" "$p/www.conf" "$r/etc/cron.d/ispc_web1" "$r/etc/cron.d/php"
+	chmod 644 "$n"/* "$p"/* "$r"/etc/cron.d/*; chmod 664 "$p/web1.conf"
+	_ispc_mysql() { echo ice.example; }; chgrp() { echo "$1 ${2##*/}" >>"${BATS_TEST_TMPDIR}/grp"; }
+	SEC_DIR_LISTING=y _security_dir_listing; [ "$(stat -c %a "$n/a.example.vhost")" = 644 ]
+	_security_dir_listing; _security_dir_listing
+	[ "$(stat -c %a "$n/a.example.vhost")" = 600 ]; [ "$(stat -c %a "$r/etc/cron.d/ispc_web1")" = 600 ]
+	[ "$(stat -c %a "$p/web1.conf")" = 660 ]
+	[ "$(stat -c %a "$n/ice.example.vhost")" = 640 ]; grep -qx "ispconfig ice.example.vhost" "${BATS_TEST_TMPDIR}/grp"
+	for f in "$n/other" "$p/www.conf" "$r/etc/cron.d/php"; do [ "$(stat -c %a "$f")" = 644 ]; done
+}
+
 @test "API: у переустановленной панели список прошлой установки забывается, ручной выбор нет" {
 	openssl() { echo hash; }; gen_password() { echo pw; }
 	RCPLUGINS_API_IPS="$WANT"; NOUSER=1

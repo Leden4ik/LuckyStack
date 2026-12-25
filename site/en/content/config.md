@@ -61,7 +61,7 @@ All the wizard answers are kept in `/etc/luckystack/setup.conf`. It can be edite
 | PANEL_FQDN_ONLY | y, n | Panel only by name, not by IP |
 | FTP_TLS_REQUIRED | y, n | FTP only with encryption |
 | SEC_SERVICE_HARDEN | y, n | systemd restrictions for nginx and MariaDB |
-| SEC_DIR_LISTING | y, n | Let all system users list the website and mail folders, n by default |
+| SEC_DIR_LISTING | y, n | Let all system users list the website and mail folders and read website config files, n by default |
 | MAIL_DKIM_LOCAL | y, n | Sign mail sent by websites with mail() with DKIM, y by default |
 | SEC_AUTO_UPDATES_3RD | y, n | Automatic security updates, also from third-party repositories |
 
