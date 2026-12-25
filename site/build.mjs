@@ -102,11 +102,13 @@ function build(L) {
 				i++;
 			} else if ((m = /^!\[([^\]]*)\]\(img\/([\w-]+)\.webp\)$/.exec(l))) {
 				// снимок панели: ![подпись](img/имя.webp), на странице тёмный или светлый под тему
-				const [w, h] = webpSize(path.join(imgDir, `${m[2]}-dark.webp`));
-				if (haveImg) for (const v of ['dark', 'light']) if (!fs.existsSync(path.join(imgDir, `${m[2]}-${v}.webp`))) err(`${page}: нет картинки img/${m[2]}-${v}.webp`);
+				// у английских страниц свои снимки: img/en/
+				const sub = L.code === 'en' ? 'en/' : '';
+				const [w, h] = webpSize(path.join(imgDir, `${sub}${m[2]}-dark.webp`));
+				if (haveImg) for (const v of ['dark', 'light']) if (!fs.existsSync(path.join(imgDir, `${sub}${m[2]}-${v}.webp`))) err(`${page}: нет картинки img/${sub}${m[2]}-${v}.webp`);
 				const size = w ? ` width="${w}" height="${h}"` : '';
 				text(m[1]);
-				html += `<figure class="shot">${['dark', 'light'].map((v) => `<img class="${v}" src="${root}img/${m[2]}-${v}.webp" alt="${esc(m[1])}"${size} loading="lazy">`).join('')}<figcaption>${esc(m[1])}</figcaption></figure>\n`;
+				html += `<figure class="shot">${['dark', 'light'].map((v) => `<img class="${v}" src="${root}img/${sub}${m[2]}-${v}.webp" alt="${esc(m[1])}"${size} loading="lazy">`).join('')}<figcaption>${esc(m[1])}</figcaption></figure>\n`;
 				i++;
 			} else if ((m = /^> \[!(note|warn)\]/.exec(l))) {
 				const body = [];

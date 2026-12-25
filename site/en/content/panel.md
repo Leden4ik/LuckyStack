@@ -53,7 +53,7 @@ The File changes tab shows the last 20 installer steps and which config files ea
 
 On the Settings tab you change the nginx and OpenSSL branch, the build modules, hardening and the address for ISPConfig security emails. Saving only records the setting, it is applied on the next update. The Action log shows who did what, when and from which IP in all the panels of the group.
 
-The screenshots were taken on a test server with ISPConfig 3.4.1 and the Russian interface, names, domains and addresses are replaced with sample ones.
+The screenshots were taken on a test server with ISPConfig 3.4.1, names, domains and addresses are replaced with sample ones.
 
 ## How the panel changes the server {#jobs}
 

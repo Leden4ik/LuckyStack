@@ -414,6 +414,41 @@ function mm_changes() {
 	mm_set('changes', json_encode(array('steps' => $steps), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
 }
 
+// --- Перевод строк для панели на других языках ------------------------------
+// Проверки, шаги и результаты хранятся по-русски: по этому тексту страница выбирает кнопки
+// исправления. Рядом кладём перевод тем же словарём, что у luckyctl (lang/en.lng), страница
+// показывает его всем, у кого язык панели не русский. Пока строки те же, работа не повторяется.
+function mm_translate() {
+	global $app;
+	$dir = mm_installer_dir();
+	if(!function_exists('proc_open') || mm_installer_problem($dir) !== '' || !is_file($dir.'/lang/en.lng')) return;
+	$s = array();
+	foreach((array)json_decode(mm_get('checks', '[]'), true) as $c) if(isset($c[1])) $s[] = $c[1];
+	$hc = json_decode(mm_get('health', '[]'), true);
+	foreach((array)(isset($hc['groups']) ? $hc['groups'] : array()) as $g => $rows) {
+		$s[] = (string)$g;
+		foreach((array)$rows as $c) { $s[] = $c[1]; if(!empty($c[2])) $s[] = $c[2]; }
+	}
+	$ch = json_decode(mm_get('changes', '[]'), true);
+	foreach((array)(isset($ch['steps']) ? $ch['steps'] : array()) as $c) if(isset($c['label'])) $s[] = $c['label'];
+	foreach((array)$app->db->queryAllRecords("SELECT result FROM ss_maint_job ORDER BY id DESC LIMIT 20") as $r) $s[] = (string)$r['result'];
+	$list = array();
+	foreach($s as $x) if(preg_match('/[^\x00-\x7f]/', $x) && !preg_match('/[\r\n]/', $x)) $list[$x] = 1;
+	$list = array_map('strval', array_keys($list));
+	$key = md5(implode("\n", $list).filemtime($dir.'/lang/en.lng'));
+	if(!$list || mm_get('tr_key') === $key) return;
+	$sh = 'SCRIPT_DIR=$1; . "$1/lib/ui.sh"; . "$1/lib/i18n.sh"; i18n_load en; while IFS= read -r l; do t "$l"; echo; done';
+	$p = proc_open(array('timeout', '60', 'bash', '-c', $sh, 'tr', $dir), array(0 => array('pipe', 'r'), 1 => array('pipe', 'w'), 2 => array('file', '/dev/null', 'w')), $io);
+	if(!is_resource($p)) return;
+	fwrite($io[0], implode("\n", $list)."\n"); fclose($io[0]);
+	$out = explode("\n", (string)stream_get_contents($io[1])); fclose($io[1]);
+	if(proc_close($p) !== 0 || count($out) !== count($list) + 1) return;
+	$map = array();
+	foreach($list as $i => $x) if($out[$i] !== '' && $out[$i] !== $x) $map[$x] = $out[$i];
+	mm_set('tr_en', json_encode($map, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
+	mm_set('tr_key', $key);
+}
+
 // --- Проверка здоровья: разбор вывода --healthcheck --------------------------
 function mm_healthcheck() {
 	$dir = mm_installer_dir();
@@ -643,6 +678,8 @@ if(!is_array($busy) || empty($busy)) {
 	if(mm_age('health') > 21600) mm_healthcheck();
 	mm_alerts();
 }
+
+mm_translate();
 
 // Старые задания и журналы. Журналы только в корне своего каталога и только по маске.
 $app->db->query("DELETE FROM ss_maint_job WHERE status IN ('done','error') AND processed < (NOW() - INTERVAL 90 DAY)");

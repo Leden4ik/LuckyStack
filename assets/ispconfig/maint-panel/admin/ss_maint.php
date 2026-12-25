@@ -23,6 +23,17 @@ $_ld = __DIR__.'/lib/lang/';
 $_ul = isset($_SESSION['s']['language']) ? preg_replace('/[^a-z]/', '', $_SESSION['s']['language']) : 'en';
 if($_ul && $_ul !== 'en' && file_exists($_ld.$_ul.'_ss_maint.lng')) @include $_ld.$_ul.'_ss_maint.lng';
 function _mL($k) { global $wb; return isset($wb[$k]) ? $wb[$k] : $k; }
+// строка от сервера (проверка, шаг, результат): русскому пользователю как есть, остальным перевод
+$tr = function($s) use ($_ul) {
+	static $map = null;
+	global $app;
+	if($_ul === 'ru') return $s;
+	if($map === null) {
+		$r = $app->db->queryOneRecord("SELECT value FROM ss_maint_setting WHERE name='tr_en'");
+		$map = is_array($r) ? (array)json_decode((string)$r['value'], true) : array();
+	}
+	return isset($map[$s]) ? $map[$s] : str_replace(' (БД ', ' (DB ', (string)$s);
+};
 // название панели, действия или состояния; неизвестное показывается как есть
 $au = function($k, $def) { $t = _mL('au_'.$k.'_txt'); return ($t === 'au_'.$k.'_txt' || $t === '') ? $def : $t; };
 $h = function($s) { global $app; return $app->functions->htmlentities((string)$s); };
@@ -159,9 +170,9 @@ $FIXES = array(
 	'/^PHP [0-9.]+/u'                                 => 'sites/web_vhost_domain_list.php',
 );
 // Пояснение к строке проверки: текст с рабочими ссылками (адреса только https, после экранирования)
-$note = function($c) use ($h) {
+$note = function($c) use ($h, $tr) {
 	if(empty($c[2])) return '';
-	$t = preg_replace('#(https://[A-Za-z0-9./_-]+)#', '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>', $h($c[2]));
+	$t = preg_replace('#(https://[A-Za-z0-9./_-]+)#', '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>', $h($tr($c[2])));
 	return '<br><span class="help-block" style="display:inline">'.$t.'</span>';
 };
 $fix = function($lvl, $text) use ($FIXES, $h, $busy, $can_run) {
@@ -195,7 +206,7 @@ if($tab === 'overview') {
 	echo '<table class="table table-auto" style="max-width:820px"><tbody>';
 	foreach(array('luckystack', 'os', 'kernel', 'nginx', 'apache', 'waf', 'openssl', 'php', 'php_default', 'mariadb', 'ispconfig', 'roundcube', 'uptime') as $k) {
 		$vk = 'ver_'.$k.'_'.$web.'_txt'; if(_mL($vk) === $vk) $vk = 'ver_'.$k.'_txt';
-		if(!empty($v[$k])) echo '<tr><th style="width:240px">'.$h(_mL($vk)).'</th><td>'.$h($k === 'waf' ? $VAL_LABEL('APACHE_WAF', $v[$k]) : $v[$k]).'</td></tr>';
+		if(!empty($v[$k])) echo '<tr><th style="width:240px">'.$h(_mL($vk)).'</th><td>'.$h($k === 'waf' ? $VAL_LABEL('APACHE_WAF', $v[$k]) : $tr($v[$k])).'</td></tr>';
 	}
 	if($g('installer_dir') !== '') echo '<tr><th>'.$h(_mL('installer_txt')).'</th><td><code>'.$h($g('installer_dir')).'</code> ('.$h($g('installer_date')).')</td></tr>';
 	echo '</tbody></table>';
@@ -207,7 +218,7 @@ if($tab === 'overview') {
 	if(empty($checks)) echo '<p class="help-block">'.$h(_mL('no_data_txt')).'</p>';
 	else {
 		echo '<table class="table table-auto" style="max-width:820px"><tbody>';
-		foreach($checks as $c) echo '<tr><td style="width:24px">'.$icon[$c[0]].'</td><td>'.$h($c[1]).$fix($c[0], $c[1]).'</td></tr>';
+		foreach($checks as $c) echo '<tr><td style="width:24px">'.$icon[$c[0]].'</td><td>'.$h($tr($c[1])).$fix($c[0], $c[1]).'</td></tr>';
 		echo '</tbody></table>';
 	}
 	if(is_file(ISPC_WEB_PATH.'/tools/security_check.php')) echo '<p class="help-block">'.$h(_mL('ispc_check_txt')).' <a href="#" class="ss-mt-nav" data-u="tools/security_check.php">'.$h(_mL('ispc_check_link_txt')).'</a></p>';
@@ -221,10 +232,10 @@ if($tab === 'overview') {
 	else {
 		echo '<table class="table table-auto" style="max-width:820px"><colgroup><col style="width:28px"><col></colgroup><tbody>';
 		foreach($fx as $gn => $rows) {
-			echo '<tr><th colspan="2" style="padding-top:14px">'.$h($gn).'</th></tr>';
+			echo '<tr><th colspan="2" style="padding-top:14px">'.$h($tr($gn)).'</th></tr>';
 			foreach($rows as $c) {
 				$lv = isset($icon[$c[0]]) ? $c[0] : 'info';
-				echo '<tr><td style="width:24px">'.$icon[$lv].'</td><td>'.$h($c[1]).$fix($lv, $c[1]).$note($c).'</td></tr>';
+				echo '<tr><td style="width:24px">'.$icon[$lv].'</td><td>'.$h($tr($c[1])).$fix($lv, $c[1]).$note($c).'</td></tr>';
 			}
 		}
 		echo '</tbody></table>';
@@ -240,7 +251,7 @@ if($tab === 'overview') {
 		foreach($hc['groups'] as $gn => $rows) foreach($rows as $c) {
 			if($c[0] === 'ok' || $c[0] === 'info' || in_array($gn, $FIX_GROUPS, true)) continue;
 			$any = true;
-			echo '<tr><td style="width:24px">'.$icon[$c[0]].'</td><td style="width:220px">'.$h($gn).'</td><td>'.$h($c[1]).$fix($c[0], $c[1]).$note($c).'</td></tr>';
+			echo '<tr><td style="width:24px">'.$icon[$c[0]].'</td><td style="width:220px">'.$h($tr($gn)).'</td><td>'.$h($tr($c[1])).$fix($c[0], $c[1]).$note($c).'</td></tr>';
 		}
 		if(!$any) echo '<tr><td>'.$icon['ok'].'</td><td colspan="2">'.$h(_mL('health_all_ok_txt')).'</td></tr>';
 		echo '</tbody></table>';
@@ -276,7 +287,7 @@ if($tab === 'update') {
 	if(is_array($last) && !empty($last)) {
 		$cl = ($last['status'] === 'done') ? 'text-success' : (($last['status'] === 'error') ? 'text-danger' : 'text-warning');
 		echo '<h3>'.$h(_mL('log_head_txt')).' #'.(int)$last['id'].' <small class="'.$cl.'">'.$h($au('s_'.$last['status'], $last['status'])).'</small></h3>';
-		if($last['result']) echo '<p class="'.$cl.'">'.$h($last['result']).'</p>';
+		if($last['result']) echo '<p class="'.$cl.'">'.$h($tr($last['result'])).'</p>';
 		if($last['log']) {
 			$lines = explode("\n", (string)$last['log']);
 			echo '<div style="max-height:420px;overflow:auto">'.ss_log_html(implode("\n", array_slice($lines, -250))).'</div>';
@@ -289,7 +300,7 @@ if($tab === 'update') {
 		echo '<h3>'.$h(_mL('history_head_txt')).'</h3><table class="table table-auto" style="max-width:820px"><thead class="dark"><tr><th>'.$h(_mL('col_action_txt')).'</th><th>'.$h(_mL('col_status_txt')).'</th><th>'.$h(_mL('col_when_txt')).'</th></tr></thead><tbody>';
 		foreach($jobs as $j) {
 			$c = ($j['status'] === 'done') ? 'text-success' : (($j['status'] === 'error') ? 'text-danger' : 'text-warning');
-			echo '<tr><td>'.$h($au('a_'.$j['action'], $j['action'])).'</td><td class="'.$c.'"><b>'.$h($au('s_'.$j['status'], $j['status'])).'</b>'.($j['result'] ? ' <span class="help-block" style="display:inline">'.$h($j['result']).'</span>' : '').'</td><td>'.$h($j['processed'] ?: $j['created']).'</td></tr>';
+			echo '<tr><td>'.$h($au('a_'.$j['action'], $j['action'])).'</td><td class="'.$c.'"><b>'.$h($au('s_'.$j['status'], $j['status'])).'</b>'.($j['result'] ? ' <span class="help-block" style="display:inline">'.$h($tr($j['result'])).'</span>' : '').'</td><td>'.$h($j['processed'] ?: $j['created']).'</td></tr>';
 		}
 		echo '</tbody></table>';
 	}
@@ -306,7 +317,7 @@ if($tab === 'changes') {
 		foreach($steps as $i => $s) {
 			$files = isset($s['files']) && is_array($s['files']) ? $s['files'] : array();
 			$total = (int)(isset($s['total']) ? $s['total'] : count($files));
-			echo '<tr><td style="white-space:nowrap">'.$h(isset($s['time']) ? $s['time'] : '').'</td><td><a href="#" class="ss-mt-toggle" data-i="'.(int)$i.'">'.$h(isset($s['label']) ? $s['label'] : '').'</a>'
+			echo '<tr><td style="white-space:nowrap">'.$h(isset($s['time']) ? $s['time'] : '').'</td><td><a href="#" class="ss-mt-toggle" data-i="'.(int)$i.'">'.$h($tr(isset($s['label']) ? $s['label'] : '')).'</a>'
 				.'<div class="ss-mt-files" id="ss_mt_f'.(int)$i.'" style="display:none;margin-top:6px;font-family:monospace;font-size:12px;word-break:break-all">';
 			foreach($files as $f) {
 				$op = (is_array($f) && isset($f[0], $opc[$f[0]])) ? $f[0] : '~';

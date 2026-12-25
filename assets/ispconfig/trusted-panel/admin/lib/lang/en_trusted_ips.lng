@@ -48,3 +48,5 @@ $wb['lk_ufw_txt'] = 'ufw block-list';
 $wb['lk_none_txt'] = 'none';
 $wb['lk_clean_txt'] = 'Not banned anywhere.';
 $wb['synced_txt'] = 'Last sync';
+$wb['seed_admin_txt'] = 'Admin (from the install settings)';
+$wb['seed_self_txt'] = 'The server itself: mail and sites reach it by its public address';

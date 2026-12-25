@@ -146,6 +146,8 @@ echo '<h3 class="ss-legend" style="margin-top:16px;">'.$h(_tL('list_head_txt')).
 if(empty($rows)) {
 	echo '<div class="alert alert-info">'.$h(_tL('empty_txt')).'</div>';
 } else {
+	// подписи, которые ставит установщик, показываем на языке пользователя
+	$seed = array('Админ (из настроек установки)' => _tL('seed_admin_txt'), 'Сам сервер: почта и сайты ходят к себе по внешнему адресу' => _tL('seed_self_txt'));
 	echo '<table class="table table-auto"><thead class="dark"><tr><th>'.$h(_tL('col_target_txt')).'</th><th>'.$h(_tL('col_comment_txt')).'</th><th>'.$h(_tL('col_until_txt')).'</th><th>'.$h(_tL('col_added_txt')).'</th><th>'.$h(_tL('col_status_txt')).'</th><th style="width:100px;">'.$h(_tL('col_action_txt')).'</th></tr></thead><tbody>';
 	foreach($rows as $r) {
 		$mine = ($my_ip !== '' && _tr_in($my_ip, $r['target']));
@@ -153,7 +155,7 @@ if(empty($rows)) {
 		elseif($r['applied'] === 'y') $stt = '<span class="text-success">'.$h(_tL('applied_txt')).'</span>';
 		else $stt = '<span class="text-warning">⏳ '.$h(_tL('pending_txt')).'</span>';
 		echo '<tr><td><code>'.$h($r['target']).'</code>'.($mine ? ' <span class="label label-info">'.$h(_tL('you_txt')).'</span>' : '').'</td>'
-			.'<td>'.$h($r['comment']).'</td>'
+			.'<td>'.$h(isset($seed[$r['comment']]) ? $seed[$r['comment']] : $r['comment']).'</td>'
 			.'<td>'.($r['expires'] ? $h($r['expires']) : '<span class="help-block" style="display:inline">'.$h(_tL('forever_txt')).'</span>').'</td>'
 			.'<td><span class="help-block" style="display:inline">'.$h($r['created']).($r['created_by'] !== '' ? ' · '.$h($r['created_by']) : '').'</span></td>'
 			.'<td>'.$stt.'</td>'

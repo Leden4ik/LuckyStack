@@ -69,16 +69,14 @@ ModSecurity with the OWASP CRS rules. By default the WAF only watches and logs.
 - Auto-tuning of MariaDB, PHP and Postfix for the server's memory.
 
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="https://luckystack.luckyman.name/img/maint-overview-light.webp">
-  <img src="https://luckystack.luckyman.name/img/maint-overview-dark.webp" alt="Maintenance panel: versions and security checks with fix buttons" width="720">
+  <source media="(prefers-color-scheme: light)" srcset="https://luckystack.luckyman.name/img/en/maint-overview-light.webp">
+  <img src="https://luckystack.luckyman.name/img/en/maint-overview-dark.webp" alt="Maintenance panel: versions and security checks with fix buttons" width="720">
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="https://luckystack.luckyman.name/img/crowdsec-light.webp">
-  <img src="https://luckystack.luckyman.name/img/crowdsec-dark.webp" alt="CrowdSec panel: who is banned, why, and a button to lift the ban" width="720">
+  <source media="(prefers-color-scheme: light)" srcset="https://luckystack.luckyman.name/img/en/crowdsec-light.webp">
+  <img src="https://luckystack.luckyman.name/img/en/crowdsec-dark.webp" alt="CrowdSec panel: who is banned, why, and a button to lift the ban" width="720">
 </picture>
-
-The screenshots are in Russian, the panels themselves follow the language of the ISPConfig user.
 
 ## Requirements
 
