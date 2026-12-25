@@ -465,6 +465,11 @@ uninstall_webserver() {
 	# и ключ от install.crowdsec.net, иначе `apt update` будет ругаться на отсутствующий источник.
 	if dpkg -l crowdsec 2>/dev/null | grep -q '^ii' || [[ -e /etc/crowdsec ]]; then
 		_un_stop crowdsec crowdsec-firewall-bouncer crowdsec-hubupdate.timer; _un_purge 'crowdsec*'; _un_rm /etc/crowdsec
+		# поставленный с GitHub (без пакета)
+		_un_rm /usr/local/bin/crowdsec /usr/local/bin/cscli /usr/local/bin/crowdsec-firewall-bouncer /usr/local/lib/crowdsec \
+		       /etc/systemd/system/crowdsec.service /etc/systemd/system/crowdsec-firewall-bouncer.service
+		if [[ -L /usr/bin/cscli ]]; then _un_rm /usr/bin/cscli; fi
+		_un_rm_data /var/lib/crowdsec
 		_un_rm /etc/apt/sources.list.d/crowdsec_crowdsec.list /etc/apt/keyrings/crowdsec_crowdsec-archive-keyring.gpg \
 		       /usr/share/keyrings/crowdsec_crowdsec-archive-keyring.gpg
 		# Остаточная nft-таблица бунсера

@@ -45,6 +45,19 @@ _hc_cert_days() {
 	echo $(( (secs - now) / 86400 ))
 }
 
+# На сколько дней просрочено продление сертификата acme.sh: срок хранится в <домен>.conf рядом с ним
+# и сдвигается только после удачного продления. Двое суток запаса: cron acme.sh ходит раз в день.
+# rc=1 — не просрочено или срок неизвестен.
+_hc_renew_overdue() {
+	local dir="$1" dom conf next now
+	dom="$(basename "$dir")"; conf="$dir/${dom%_ecc}.conf"
+	next="$(sed -n "s/^Le_NextRenewTime='\{0,1\}\([0-9]\{1,\}\)'\{0,1\}[[:space:]]*$/\1/p" "$conf" 2>/dev/null | tail -1)"
+	[[ -n "$next" ]] || return 1
+	now="$(date +%s)"
+	((now - next > 2 * 86400)) || return 1
+	echo $(( (now - next) / 86400 ))
+}
+
 _hc_svc() {  # _hc_svc "Имя" имя_сервиса [soft]
 	# soft=мягкий: неактивность считаем предупреждением, а не ошибкой (напр. ClamAV
 	# часто намеренно выключен — тяжёлый, а проверку берёт на себя rspamd).
@@ -215,7 +228,7 @@ run_healthcheck() {
 	((have_ftp)) && _hc_svc "PureFTPd" pure-ftpd-mysql
 	command -v monit >/dev/null 2>&1 && _hc_svc "Monit" monit
 	command -v fail2ban-client >/dev/null 2>&1 && _hc_svc "fail2ban" fail2ban
-	dpkg -l crowdsec 2>/dev/null | grep -q '^ii' && _hc_svc "CrowdSec" crowdsec
+	command -v cscli >/dev/null 2>&1 && _hc_svc "CrowdSec" crowdsec
 	# Валидность конфигурации активного веб-сервера (битый конфиг = сервис «active»,
 	# но reload/новые vhost'ы молча не применяются — частый источник «почему не работает»).
 	if [[ -x /usr/sbin/nginx ]] || command -v nginx >/dev/null 2>&1; then
@@ -319,12 +332,14 @@ run_healthcheck() {
 			fi
 		done
 		# Сертификаты Let's Encrypt: certbot (/etc/letsencrypt/live) И acme.sh (/root/.acme.sh)
-		local n=0
+		local n=0 late
 		for crt in /etc/letsencrypt/live/*/cert.pem /root/.acme.sh/*/fullchain.cer; do
 			[[ -f "$crt" ]] || continue
 			n=1; dom="$(basename "$(dirname "$crt")")"; dom="${dom%_ecc}"
 			if d="$(_hc_cert_days "$crt")"; then
 				if   ((d < 0));  then _hc_fail "LE ${dom}: ПРОСРОЧЕН ($((-d)) дн. назад)"
+				elif late="$(_hc_renew_overdue "$(dirname "$crt")")"; then
+					_hc_warn "LE ${dom}: не продлевается уже ${late} дн., истекает через ${d} дн. Причина: /var/log/ispconfig/acme.log"
 				elif ((d < 14)); then _hc_warn "LE ${dom}: истекает через ${d} дн."
 				else                  _hc_ok   "LE ${dom}: валиден (${d} дн.)"; fi
 			fi

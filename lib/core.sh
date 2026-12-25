@@ -283,6 +283,35 @@ apt_install() {
 	return "$rc"
 }
 
+# Скачивается ли адрес ЦЕЛИКОМ. С части серверов в РФ зарубежные CDN отдают первые 16-20 КБ, и
+# соединение замирает: код ответа при этом 200, поэтому смотреть надо на то, дошёл ли весь файл.
+_url_full() {
+	curl -fsSL --connect-timeout 10 --max-time "${2:-20}" -o /dev/null "$1" 2>>"${SETUP_LOG:-/dev/null}"
+}
+
+# Скачать файл последнего выпуска с GitHub и сверить SHA-256 с указанной там же.
+# _gh_release_asset владелец/репозиторий файл куда — номер выпуска кладёт в GH_TAG.
+# Нет суммы или не сошлась — код 1, файла нет.
+_gh_latest() {   # владелец/репозиторий → JSON последнего выпуска в GH_JSON, номер в GH_TAG
+	GH_TAG="" GH_JSON=""
+	GH_JSON="$(curl -fsSL --proto '=https' --connect-timeout 10 --max-time 30 "https://api.github.com/repos/$1/releases/latest" 2>>"$SETUP_LOG")" || return 1
+	GH_TAG="$(grep -oE '"tag_name": ?"[^"]*"' <<<"$GH_JSON" | head -1 | cut -d'"' -f4)"
+	[[ "$GH_TAG" =~ ^[A-Za-z0-9._-]+$ ]]
+}
+_gh_release_asset() {
+	local repo="$1" asset="$2" out="$3" want got
+	_gh_latest "$repo" || { log "github: ${repo}: не узнал последний выпуск"; return 1; }
+	want="$(grep -oE '"(name|digest)": ?"[^"]*"' <<<"$GH_JSON" | awk -F'"' -v a="$asset" '
+		$2 == "name" { hit = ($4 == a) } $2 == "digest" && hit { sub(/^sha256:/, "", $4); print $4; exit }')"
+	[[ "$want" =~ ^[0-9a-f]{64}$ ]] || { log "github: ${repo} ${GH_TAG}: нет суммы для ${asset}"; return 1; }
+	if ! curl -fsSL --proto '=https' --connect-timeout 10 --max-time 300 --retry 2 -o "$out" \
+		"https://github.com/${repo}/releases/download/${GH_TAG}/${asset}" 2>>"$SETUP_LOG"; then
+		rm -f "$out"; log "github: ${repo} ${GH_TAG}: ${asset} не скачался"; return 1
+	fi
+	got="$(sha256sum "$out" | cut -d' ' -f1)"
+	[[ "$got" == "$want" ]] || { rm -f "$out"; log "github: ${asset}: сумма не сошлась"; return 1; }
+}
+
 # Кодовое имя релиза (bookworm/trixie/jammy…) БЕЗ зависимости от lsb_release:
 # пакет lsb-release может быть не установлен (а если он не встал — на Debian 13
 # пустой codename давал «deb …/php/  main» → Malformed entry → падал ВЕСЬ apt).
@@ -777,7 +806,7 @@ show_system_status() {
 
 	ui_box_top "Безопасность"
 	local _s=0
-	dpkg -l crowdsec 2>/dev/null | grep -q '^ii' && { _st_line "CrowdSec" "$(cscli version 2>/dev/null | grep -oiE 'v[0-9][0-9.]+' | head -1)" crowdsec; _s=1; }
+	command -v cscli >/dev/null 2>&1 && { _st_line "CrowdSec" "$(cscli version 2>/dev/null | grep -oiE 'v[0-9][0-9.]+' | head -1)" crowdsec; _s=1; }
 	command -v ufw >/dev/null 2>&1 && { ui_box_line "  ${UI_W}UFW${UI_NC}: $(ufw status 2>/dev/null | sed -n 's/^Status: //p' | head -1)"; _s=1; }
 	command -v fail2ban-client >/dev/null 2>&1 && { _st_line "fail2ban" "$(fail2ban-client --version 2>/dev/null | grep -oE '[0-9.]+' | head -1)" fail2ban; _s=1; }
 	if command -v lynis >/dev/null 2>&1; then

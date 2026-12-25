@@ -2196,6 +2196,9 @@ main() {
 	# Режим IPv6 ещё раз: off/kernel должны пройтись по конфигам, которые создали этапы (listen [::])
 	declare -F ipv6_apply >/dev/null && [[ "${IPV6_MODE:-auto}" != auto ]] && ipv6_apply
 
+	# TLS_MODE=compat из готового setup.conf: сборка nginx и шаблоны ISPConfig сделаны с TLS 1.3 и HTTP/3
+	declare -F tls_apply >/dev/null && [[ "${TLS_MODE:-modern}" == compat && "${WEBSERVER:-nginx}" == nginx ]] && tls_apply
+
 	# Анти-лок-аут: взвести таймер отката ДО рискованных SSH/firewall-правок.
 	declare -F _net_safety_arm >/dev/null && _net_safety_arm
 	# Финальные шаги по SSH: харденинг (X11/пароль) → смена порта.
@@ -2206,6 +2209,8 @@ main() {
 	# ufw могли выключить после этапа security: штатный firewall-плагин ISPConfig или прошлый откат
 	# анти-лок-аута (повторный прогон этапы пропускает и сам firewall не вернёт). Включаем под той же страховкой.
 	declare -F _ufw_ensure_enabled >/dev/null && _ufw_ensure_enabled
+	# Антисканер, если включён в готовом setup.conf: он живёт в правилах ufw, поэтому после них
+	declare -F antiscan_apply >/dev/null && [[ "${ANTISCAN:-off}" != off ]] && command -v ufw >/dev/null 2>&1 && antiscan_apply
 
 	run_summary
 

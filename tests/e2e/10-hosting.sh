@@ -40,8 +40,8 @@ check "пул PHP-FPM сайта (${wu:-?})" bash -c "ls /etc/php/*/fpm/pool.d/$
 
 # --- DNS ---
 if systemctl is-active --quiet named 2>/dev/null || systemctl is-active --quiet bind9 2>/dev/null; then
-	check "DNS: SOA зоны ${E2E_DOM}" bash -c "dig +short SOA ${E2E_DOM} @127.0.0.1 | grep -q ."
-	check "DNS: MX зоны ${E2E_DOM}" bash -c "dig +short MX ${E2E_DOM} @127.0.0.1 | grep -q ."
+	check "DNS: SOA зоны ${E2E_DOM}" bash -c "dig +short +norecurse SOA ${E2E_DOM} @127.0.0.1 | grep -q ."
+	check "DNS: MX зоны ${E2E_DOM}" bash -c "dig +short +norecurse MX ${E2E_DOM} @127.0.0.1 | grep -q ."
 fi
 
 # --- почта ---

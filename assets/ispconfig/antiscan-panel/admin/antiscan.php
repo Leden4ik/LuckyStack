@@ -128,12 +128,12 @@ if($mode !== 'off') {
 
 // списки
 echo '<h3 class="ss-legend" style="margin-top:16px;">'.$h(_aL('lists_head_txt')).'</h3>';
-echo '<table class="table" style="max-width:900px;"><thead class="dark"><tr><th style="width:40px;"></th><th>'.$h(_aL('col_list_txt')).'</th><th>'.$h(_aL('col_entries_txt')).'</th><th>'.$h(_aL('col_updated_txt')).'</th></tr></thead><tbody>';
+echo '<table class="table table-auto" style="max-width:900px;"><thead class="dark"><tr><th style="width:40px;"></th><th>'.$h(_aL('col_list_txt')).'</th><th>'.$h(_aL('col_entries_txt')).'</th><th>'.$h(_aL('col_updated_txt')).'</th></tr></thead><tbody>';
 foreach((array)$js['lists'] as $l) {
 	$id = (string)$l['id'];
 	if(!in_array($id, $all_lists, true)) continue;
 	echo '<tr><td><input type="checkbox" class="ss-as-list" value="'.$h($id).'"'.(!empty($l['enabled']) ? ' checked' : '').'></td>'
-		.'<td><b>'.$h(_aL('list_'.$id.'_txt')).'</b><div class="help-block" style="margin:0">'.$h(_aL('list_'.$id.'_desc_txt')).'</div></td>'
+		.'<td><b>'.$h(_aL('list_'.$id.'_txt')).'</b><div class="help-block" style="margin:0;white-space:normal">'.$h(_aL('list_'.$id.'_desc_txt')).'</div></td>'
 		.'<td>'.(int)$l['entries'].'</td><td>'.$h($l['updated']).'</td></tr>';
 }
 echo '</tbody></table>';
@@ -148,7 +148,7 @@ echo '<p class="help-block">'.$h(_aL('top_desc_txt')).'</p>';
 if(empty($js['top'])) {
 	echo '<div class="alert alert-info">'.$h(_aL('top_empty_txt')).'</div>';
 } else {
-	echo '<table class="table" style="max-width:900px;"><thead class="dark"><tr><th>IP</th><th>'.$h(_aL('col_count_txt')).'</th><th>'.$h(_aL('col_ports_txt')).'</th><th>'.$h(_aL('col_lists_txt')).'</th><th style="width:140px;"></th></tr></thead><tbody>';
+	echo '<table class="table table-auto" style="max-width:900px;"><thead class="dark"><tr><th>IP</th><th>'.$h(_aL('col_count_txt')).'</th><th>'.$h(_aL('col_ports_txt')).'</th><th>'.$h(_aL('col_lists_txt')).'</th><th style="width:140px;"></th></tr></thead><tbody>';
 	foreach((array)$js['top'] as $t) {
 		$ln = array(); foreach(explode(',', (string)$t['lists']) as $x) if($x !== '') $ln[] = _aL('list_'.$x.'_txt');
 		echo '<tr><td><code>'.$h($t['ip']).'</code>'.($t['ip'] === $my_ip ? ' <span class="label label-info">'.$h(_aL('you_txt')).'</span>' : '').'</td>'
@@ -167,7 +167,7 @@ echo '<input type="text" id="as_comment" class="form-control" placeholder="'.$h(
 echo '<a href="#" class="btn btn-default formbutton-success" id="as_add">'.$h(_aL('add_txt')).'</a>';
 echo '</div>';
 if(!empty($js['allow'])) {
-	echo '<table class="table" style="max-width:900px;"><thead class="dark"><tr><th>'.$h(_aL('col_target_txt')).'</th><th>'.$h(_aL('col_comment_txt')).'</th><th style="width:100px;"></th></tr></thead><tbody>';
+	echo '<table class="table table-auto" style="max-width:900px;"><thead class="dark"><tr><th>'.$h(_aL('col_target_txt')).'</th><th>'.$h(_aL('col_comment_txt')).'</th><th style="width:100px;"></th></tr></thead><tbody>';
 	foreach((array)$js['allow'] as $a) {
 		echo '<tr><td><code>'.$h($a['target']).'</code></td><td>'.$h($a['comment']).'</td>'
 			.'<td><a href="#" class="btn btn-default btn-xs ss-as-del" data-ip="'.$h($a['target']).'" data-confirm="'.$h(_aL('confirm_del_txt')).'">'.$h(_aL('delete_txt')).'</a></td></tr>';

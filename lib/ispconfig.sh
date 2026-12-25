@@ -567,6 +567,9 @@ stage_ispconfig() {
 	# 8.9) Тёмная тема панели — тумблер в шапке
 	_ispconfig_deploy_theme_dark
 
+	# 8.9.1) Ключи Let's Encrypt P-384: старые сборки просят ec-256, а acme.sh его больше не берёт
+	_ispconfig_le_p384
+
 	# 8.10) Панель Fail2ban — список банов/разбан + статус джейлов
 	_ispconfig_deploy_fail2ban_panel
 
@@ -2519,11 +2522,47 @@ HTM
 	fi
 }
 
+# Ключи сертификатов сайтов: ec-256 → ec-384. С декабря 2026 acme.sh отказывается выпускать новый
+# сертификат с --keylength ec-256 (нужен --force), и галочка Let's Encrypt у сайта молча не срабатывает.
+# ISPConfig 3.4 и свежая nightly сами просят ec-384, там менять нечего. По номеру версии не отличить
+# (nightly всё ещё 3.3dev), поэтому смотрим на сам файл. Идемпотентно, php -l и откат.
+_ispconfig_le_p384() {
+	local f="${ISPC_LE_CLASS:-/usr/local/ispconfig/server/lib/classes/letsencrypt.inc.php}"
+	[[ -f "$f" ]] || return 0
+	grep -q -- '--keylength ec-256' "$f" || return 0
+	[[ "${DRY_RUN:-0}" == "1" ]] && { ui_info "${UI_D}[dry-run]${UI_NC} Let's Encrypt: ключи сайтов ec-256 → ec-384"; return 0; }
+	sed 's/--keylength ec-256/--keylength ec-384/g' "$f" >"$f.new" || { rm -f "$f.new"; return 1; }
+	if ! php -l "$f.new" >>"$SETUP_LOG" 2>&1; then
+		rm -f "$f.new"
+		ui_warn "Let's Encrypt: не удалось перевести ключи сайтов на ec-384, файл ISPConfig не изменён."
+		return 1
+	fi
+	mv_keep "$f.new" "$f" || return 1
+	ui_success "Let's Encrypt: новые сертификаты сайтов выпускаются с ключом ec-384 (ec-256 acme.sh больше не принимает)."
+}
+
+# В панели новый дизайн ISPConfig 3.4 (он же в свежей nightly)? У него свои светлый и тёмный режимы.
+_ispc_theme_has_dark() { grep -q 'data-nz-theme' "$1/templates/main.tpl.htm" 2>/dev/null; }
+
+# Убрать нашу тёмную тему, если она уже встроена в новый дизайн: иначе в шапке два переключателя,
+# и наш CSS перекрашивает его поверх родного тёмного режима.
+_ispc_theme_dark_remove() {
+	local th="$1" mh="$2" mt="$1/templates/main.tpl.htm"
+	rm -f "$th/assets/stylesheets/ss-dark.css" "$th/assets/stylesheets/ss-dark.js"
+	if grep -qE 'ss-dark\.(css|js)|ss-theme-toggle' "$mt"; then
+		sed -E '/ss-dark\.(css|js)|ss-theme-toggle/d' "$mt" >"$mt.new" && mv_keep "$mt.new" "$mt"
+		ui_info "Своя тёмная тема убрана: в новом дизайне ISPConfig есть родная."
+	fi
+	if grep -q 'ss-dark' "$mh" 2>/dev/null && [[ -f "$mh.ssbak" ]]; then mv -f "$mh.ssbak" "$mh"; fi
+	return 0
+}
+
 # Встроить тумблер тёмной темы в панель ISPConfig (вариант «CSS + класс на <html>»):
 # ставит ss-dark.css/ss-dark.js в тему default и патчит main.tpl.htm (ссылка на css/js в
 # <head> + кнопка-тумблер рядом с logout). Выбор хранится в localStorage браузера, стартовое
 # значение — по prefers-color-scheme. Файлы темы затираются обновлением ISPConfig → идемпотентно
-# переналивается здесь (install + --update). На всех пользователей.
+# переналивается здесь (install + --update). На всех пользователей. Только для прежнего дизайна:
+# в новом (ISPConfig 3.4 и свежая nightly) тёмный режим родной, туда ничего не встраиваем.
 _ispconfig_deploy_theme_dark() {
 	[[ "${ISPC_DARK_THEME:-y}" == "y" ]] || return 0
 	[[ -f /usr/local/ispconfig/server/lib/config.inc.php ]] || return 0
@@ -2531,7 +2570,9 @@ _ispconfig_deploy_theme_dark() {
 	local adir="${ASSETS_DIR:-$SCRIPT_DIR/assets}/ispconfig/theme-dark"
 	[[ -f "$adir/ss-dark.css" && -f "$adir/ss-dark.js" ]] || { ui_warn "Asset'ы тёмной темы не найдены — пропуск."; return 0; }
 	local th=/usr/local/ispconfig/interface/web/themes/default
+	local mh=/usr/local/ispconfig/interface/web/dashboard/dashlets/templates/metrics.htm
 	[[ -d "$th/assets/stylesheets" && -f "$th/templates/main.tpl.htm" ]] || return 0
+	if _ispc_theme_has_dark "$th"; then _ispc_theme_dark_remove "$th" "$mh"; return 0; fi
 
 	ui_step "Тёмная тема ISPConfig (тумблер в шапке)"
 	install -o ispconfig -g ispconfig -m 644 "$adir/ss-dark.css" "$th/assets/stylesheets/ss-dark.css"
@@ -2539,7 +2580,6 @@ _ispconfig_deploy_theme_dark() {
 
 	# дашборд: чарты метрик — у canvas inline background:white + тёмные оси Chart.js (через JS).
 	# Делаем canvas прозрачным и оси/сетку «тёмными» по классу ss-dark. Идемпотентно.
-	local mh=/usr/local/ispconfig/interface/web/dashboard/dashlets/templates/metrics.htm
 	if [[ -f "$mh" ]] && ! grep -q 'ss-dark' "$mh"; then
 		cp -a "$mh" "$mh.ssbak"
 		sed -i -e 's/background-color: white;/background-color: transparent;/g' \
@@ -2772,6 +2812,18 @@ NOTE
 	ui_info "DNS: что подправить в проде (делегирование, вторичка, DKIM, DMARC→quarantine) → ${UI_W}${f}${UI_NC}"
 }
 
+# Последний composer.phar с GitHub (сумма сверяется). Уже стоит эта версия — ничего не делает.
+_composer_from_github() {
+	local bin="${COMPOSER_BIN:-/usr/local/bin/composer}" cur=""
+	_gh_latest composer/composer || return 1
+	[[ -x "$bin" ]] && cur="$(COMPOSER_ALLOW_SUPERUSER=1 "$bin" --version --no-interaction </dev/null 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
+	[[ -n "$cur" && "$cur" == "$GH_TAG" ]] && return 0
+	_gh_release_asset composer/composer composer.phar "$bin.new" || return 1
+	chmod 755 "$bin.new"
+	if ! COMPOSER_ALLOW_SUPERUSER=1 php "$bin.new" --version --no-interaction </dev/null >>"$SETUP_LOG" 2>&1; then rm -f "$bin.new"; return 1; fi
+	mv -f "$bin.new" "$bin"
+}
+
 # Composer глобально в /usr/local/bin/composer. Нужен: (1) для jailed shell-юзеров через
 # jailkit-секцию [composer] (она копирует /usr/local/bin/composer в chroot), (2) для CLI-деплоя
 # по SSH. Идемпотентно; официальная установка с ПРОВЕРКОЙ ПОДПИСИ (sha384). Отключаемо INSTALL_COMPOSER=n.
@@ -2779,13 +2831,21 @@ _ispconfig_install_composer() {
 	[[ "${INSTALL_COMPOSER:-y}" == "y" ]] || return 0
 	command -v php >/dev/null 2>&1 || { ui_warn "Composer: нет php CLI — пропуск."; return 0; }
 	if [[ -x /usr/local/bin/composer ]]; then
-		COMPOSER_ALLOW_SUPERUSER=1 /usr/local/bin/composer self-update --2 --no-interaction </dev/null >>"$SETUP_LOG" 2>&1 || true
+		COMPOSER_ALLOW_SUPERUSER=1 timeout 60 /usr/local/bin/composer self-update --2 --no-interaction </dev/null >>"$SETUP_LOG" 2>&1 \
+			|| _composer_from_github || true
 		ui_info "Composer уже установлен: $(COMPOSER_ALLOW_SUPERUSER=1 /usr/local/bin/composer --version --no-interaction </dev/null 2>/dev/null | head -1)"
 		return 0
 	fi
 	ui_step "Установка Composer (глобально, /usr/local/bin/composer)"
 	local tmp; tmp="$(mktemp -d)"
-	if php -r "copy('https://getcomposer.org/installer', '$tmp/composer-setup.php');" >>"$SETUP_LOG" 2>&1; then
+	# getcomposer.org с части серверов в РФ обрывается на первых килобайтах: тогда тот же файл с GitHub
+	if ! _url_full https://getcomposer.org/download/latest-stable/composer.phar 30; then
+		if _composer_from_github; then
+			ui_success "Composer установлен с GitHub: $(COMPOSER_ALLOW_SUPERUSER=1 /usr/local/bin/composer --version --no-interaction </dev/null 2>/dev/null | head -1)"
+		else
+			ui_warn "Composer: не скачался ни с getcomposer.org, ни с GitHub — пропуск."
+		fi
+	elif php -r "copy('https://getcomposer.org/installer', '$tmp/composer-setup.php');" >>"$SETUP_LOG" 2>&1; then
 		local exp sig
 		exp="$(php -r "copy('https://composer.github.io/installer.sig', 'php://stdout');" 2>/dev/null)"
 		sig="$(php -r "echo hash_file('sha384', '$tmp/composer-setup.php');" 2>/dev/null)"

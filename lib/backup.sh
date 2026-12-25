@@ -224,12 +224,31 @@ if [[ "${1:-}" == "--restore" ]]; then
 	# --- Базы данных (дампы делались с --databases: содержат CREATE/USE) ---
 	if ((r_db)); then
 		if command -v mysql >/dev/null 2>&1; then
+			# Каждую минуту задачи cron пишут в dbispconfig. Запись, попавшая между CREATE TABLE и
+			# INSERT из дампа, даёт дубль ключа, и загрузка базы обрывается на середине. Поэтому cron
+			# на это время стоит. ss-backup-sync не ждём: восстановление из панели запускает она сама.
+			cronsvc=""
+			for s in cron crond; do systemctl is-active --quiet "$s" 2>/dev/null && { cronsvc="$s"; break; }; done
+			_cron_back() { [[ -n "$cronsvc" ]] && systemctl start "$cronsvc" >>"$LOG" 2>&1; cronsvc=""; }
+			if [[ -n "$cronsvc" ]]; then
+				trap _cron_back EXIT; trap 'exit 130' INT TERM HUP
+				systemctl stop "$cronsvc" >>"$LOG" 2>&1
+				for ((i = 0; i < 60; i++)); do
+					pgrep -f '/usr/local/ispconfig/server/((server|cron)\.(sh|php)|scripts/ss-[a-z0-9]+-sync\.php)' -a 2>/dev/null \
+						| grep -v 'ss-backup-sync' | grep -q . || break
+					sleep 1
+				done
+			fi
+			_restore_db() { gunzip -c "$1" | mysql "${MYDEF[@]}" 2>>"$LOG"; }
 			shopt -s nullglob
 			for f in "$SRC"/mysql/*.sql.gz; do
 				db="$(basename "$f" .sql.gz)"
-				if gunzip -c "$f" | mysql "${MYDEF[@]}" 2>>"$LOG"; then log "restore БД: $db"; else log "ОШИБКА restore БД $db"; rrc=1; fi
+				if _restore_db "$f"; then log "restore БД: $db"
+				elif log "restore БД $db: загрузка оборвалась, повторяю с начала"; sleep 2; _restore_db "$f"; then log "restore БД: $db (со второй попытки)"
+				else log "ОШИБКА restore БД $db"; rrc=1; fi
 			done
 			shopt -u nullglob
+			_cron_back
 		else log "mysql не найден — БД пропущены"; rrc=1; fi
 	fi
 	# --- tar-компоненты (распаковка в /) ---

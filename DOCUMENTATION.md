@@ -498,8 +498,8 @@ sudo ./server-setup.sh --only nginx
 | `ISPCONFIG_BRANCH` | `nightly` / `stable` |
 | `ISPCONFIG_PANEL_PORT` | порт панели (по умолч. 8080) |
 | `SERVER_HAS_IPV6` (y/n) | **единая «истина» про IPv6**: автодетект в preflight (глобальный адрес + default-маршрут), переопределяемо вручную. На неё завязаны IPv6-зависимые фиксы через `_has_ipv6` (lib/core.sh) — напр. `named -4` (IPv4-only исходящие при отсутствии IPv6, иначе BIND засоряет лог «address not available»), проверка почтовых портов в `--healthcheck`. Применяется на этапе DNS и в `--update`. Если IPv6-адрес у сервера есть, а наружу по IPv6 ничего не открывается (бывает у хостеров), preflight в самом начале дописывает в `/etc/gai.conf` строку `# luckystack: ipv4-first` с `precedence ::ffff:0:0/96 100`, ставит `SERVER_HAS_IPV6=n` (если не задано) и этап maildeliver переводит Postfix на `smtp_address_preference = ipv4`. Иначе wget, PHP и Postfix сначала ждут IPv6 до таймаута. Сам IPv6 не выключаю: при секции `inet6` в `/etc/network/interfaces` это может уронить сеть после перезагрузки. Заработает у хостера IPv6, повторный preflight строку уберёт |
-| `TLS_MODE` (modern/compat) | что отдаёт nginx: modern (по умолчанию) TLS 1.2 и 1.3 и HTTP/3, если собран; compat только TLS 1.2 без HTTP/3. Меняется командой `luckyctl tls`, `--update` применяет compat заново |
-| `ANTISCAN` (off/watch/block), `ANTISCAN_LISTS` | антисканер: выключен (по умолчанию), наблюдение или блок; списки из `scan skipa gov`, по умолчанию `scan skipa`. Меняется командой `luckyctl antiscan` или в панели, `--update` применяет заново |
+| `TLS_MODE` (modern/compat) | что отдаёт nginx: modern (по умолчанию) TLS 1.2 и 1.3 и HTTP/3, если собран; compat только TLS 1.2 без HTTP/3. Меняется командой `luckyctl tls`, `--update` применяет compat заново. Заданное в готовом setup.conf применяется и при установке, в самом конце |
+| `ANTISCAN` (off/watch/block), `ANTISCAN_LISTS` | антисканер: выключен (по умолчанию), наблюдение или блок; списки из `scan skipa gov`, по умолчанию `scan skipa`. Меняется командой `luckyctl antiscan` или в панели, `--update` применяет заново. Заданное в готовом setup.conf применяется и при установке, в самом конце |
 | `FIREWALL` | `crowdsec` / `ufw` / `none` |
 | `CROWDSEC_WITH_UFW` (y/n) | при `FIREWALL=crowdsec` дополнительно поднять **ufw (default-deny по портам)** поверх — CrowdSec банит IP, но порты НЕ закрывает; ufw закрывает лишнее. По умолч. y (secure-by-default). `n` → только CrowdSec (тогда чувствительные сервисы обязаны слушать localhost) |
 | `SSH_PORT`, `SSH_HARDEN`, `SSH_PUBKEY` | порт SSH, харденинг, публичный ключ. Порт пишется в **приоритетный drop-in** `/etc/ssh/sshd_config.d/00-luckystack-ssh.conf` (sshd берёт первое значение Port — иначе cloud-init drop-in перебивал бы наш Port, и демон оставался на 22). После правки проверяется `sshd -T` (эффективный порт). Применить отдельно: `--only ssh` |
@@ -1124,6 +1124,12 @@ mariadb/postfix/dovecot (systemd-override + `limits.conf`), журналируе
   на реальном VPS `ufw enable` работает. Установщик честно сообщает, что firewall не активирован.
 - **CrowdSec LAPI** уводится с порта 8080, если на нём панель ISPConfig (иначе агент не стартует).
   При повторном прогоне порт, который слушает сам crowdsec, конфликтом не считается (LAPI не «уезжает»).
+- **CrowdSec с GitHub**: если репозиторий не отдал пакет, `_crowdsec_install_github` берёт архив последнего
+  выпуска (только x86_64) и bouncer, сверяет SHA-256 с указанной в GitHub API (`_gh_release_asset`) и ставит
+  штатным `wizard.sh` в `/usr/local/bin` (`/usr/bin/cscli` ссылкой). Обновляет его `_crowdsec_github_update` в
+  `luckyctl update pkgs`, при неудачном запуске возвращает прежние файлы. Если `cdn-hub.crowdsec.net` не отдаёт
+  индекс целиком, `_crowdsec_hub_source` пишет в `config.yaml.local` адрес правил на raw.githubusercontent.com
+  и сам убирает его, когда CDN снова работает. Не вышло и с GitHub, остаётся ufw.
 - **CrowdSec по веб-серверу**: коллекция парсера и acquisition выбираются по `WEBSERVER` —
   nginx (`crowdsecurity/nginx`, `/var/log/nginx/crowdsec.log`, `type: nginx`) или apache
   (`crowdsecurity/apache2`, `other_vhosts_access.log` + `access.log` + `error.log`, `type: apache2`).
@@ -1356,7 +1362,12 @@ mariadb/postfix/dovecot (systemd-override + `limits.conf`), журналируе
   `themes/default/templates/tabbed_form.tpl.htm` рендерит `alert-warning` по `<tmpl_if
   name="freeze_vhost_active" op="==" value="y">` (для прочих форм var не задан → баннер не выводится). Эти
   два файла (контроллер + тема) тоже затираются обновлением ISPConfig → переналиваются в `_ispconfig_patch_vhost_freeze_form`.
-- **Тёмная тема панели — тумблер** (`ISPC_DARK_THEME=y`, по умолч. y, `_ispconfig_deploy_theme_dark`):
+- **Ключи Let's Encrypt P-384** (`_ispconfig_le_p384`): в `letsencrypt.inc.php` ISPConfig `--keylength ec-256`
+  заменяется на `ec-384`, потому что acme.sh с декабря 2026 не выпускает новые сертификаты с ec-256 без
+  `--force`. В ISPConfig 3.4 и свежей nightly это уже так, функция ничего не делает.
+- **Тёмная тема панели — тумблер** (`ISPC_DARK_THEME=y`, по умолч. y, `_ispconfig_deploy_theme_dark`).
+  Только для прежнего дизайна: в новом (ISPConfig 3.4 и свежая nightly, признак `data-nz-theme` в
+  `main.tpl.htm`) тёмный режим родной, наша тема не ставится и убирается, если уже была. В прежнем:
   кнопка-переключатель (иконка `fa-adjust`) рядом с «Выход» в шапке. Реализация «CSS + класс»: `ss-dark.js`
   ставит класс `ss-dark` на `<html>` (выбор в `localStorage`; стартовое значение — по
   `prefers-color-scheme`), `ss-dark.css` переопределяет цвета поверх штатной темы (Bootstrap 3 + ISPConfig:

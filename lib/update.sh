@@ -186,6 +186,7 @@ run_update_mode() {
 			ui_warn "apt upgrade завершился с замечаниями — см. ${SETUP_LOG}."
 		sys_run "apt autoremove" apt-get -y autoremove || true
 		declare -F ch_end >/dev/null && ch_end
+		declare -F _crowdsec_github_update >/dev/null && _crowdsec_from_github && _ls_cs_gh=1
 	fi
 
 	# 1.5) ЯДРО — до наших патчей. Апдейтер ISPConfig перезаписывает меню (module.conf.php), формы,
@@ -193,6 +194,7 @@ run_update_mode() {
 	# (include sni.conf) и конфиги служб. Раньше он шёл последним и затирал только что наложенные
 	# патчи до следующего --update. Теперь: ядро → пересборка conf-custom → все патчи поверх.
 	UPD_FAILED=()
+	((${_ls_cs_gh:-0})) && _upd_run "CrowdSec с GitHub: новая версия" _crowdsec_github_update
 	local _ispc_updated=0
 	if [[ -f /usr/local/ispconfig/server/lib/config.inc.php ]] && declare -F _ispconfig_confcustom_record >/dev/null; then
 		_ispconfig_confcustom_record   # с какого стандартного шаблона сделаны наши копии (до обновления)
@@ -253,6 +255,8 @@ run_update_mode() {
 		declare -F _nginx_drop_legacy_headers >/dev/null && [[ "${WEBSERVER:-nginx}" == "nginx" ]] \
 			&& _upd_run "Убрать устаревшие заголовки X-XSS-Protection / Expect-CT" _nginx_drop_legacy_headers
 		declare -F _security_world_writable   >/dev/null && _upd_run "Аудит world-writable"         _security_world_writable
+		declare -F _crowdsec_hub_source >/dev/null && command -v cscli >/dev/null 2>&1 \
+			&& _upd_run "CrowdSec: откуда качать правила" _crowdsec_hub_source
 		# CrowdSec: детект почтового брута (postfix+dovecot + acquisition mail.log) — для уже стоящих
 		# серверов, где CrowdSec поднят без mail-движка. Идемпотентно, гейт по наличию cscli+почты.
 		declare -F _crowdsec_enable_mail >/dev/null && command -v cscli >/dev/null 2>&1 \
@@ -335,6 +339,10 @@ run_update_mode() {
 		# 3.2.3) Переналить тёмную тему панели (тумблер; main.tpl.htm затирается обновлением ISPConfig)
 		if declare -F _ispconfig_deploy_theme_dark >/dev/null && [[ -f /usr/local/ispconfig/server/lib/config.inc.php ]]; then
 			_upd_run "Тёмная тема панели (тумблер)" _ispconfig_deploy_theme_dark
+		fi
+		# 3.2.3.1) Ключи Let's Encrypt P-384 (файл ISPConfig затирается его обновлением)
+		if declare -F _ispconfig_le_p384 >/dev/null && [[ -f /usr/local/ispconfig/server/lib/config.inc.php ]]; then
+			_upd_run "Let's Encrypt: ключи сайтов ec-384" _ispconfig_le_p384
 		fi
 		# 3.2.4) Переналить панель Fail2ban (страница/меню затираются обновлением ISPConfig; cron/таблицы — идемпотентно)
 		if declare -F _ispconfig_deploy_fail2ban_panel >/dev/null && [[ -f /usr/local/ispconfig/server/lib/config.inc.php ]]; then

@@ -1024,6 +1024,153 @@ server {
 DEF
 }
 
+# --- CrowdSec: запасной путь через GitHub ------------------------------------
+# Репозиторий CrowdSec и сайт его правил (cdn-hub) раздаются через CDN, который с части серверов в РФ
+# обрывает большие файлы. На GitHub лежит та же версия (архив с установщиком wizard.sh) и те же правила.
+CS_HUB_CDN=https://cdn-hub.crowdsec.net/crowdsecurity/master/.index.json
+CS_HUB_GH=https://raw.githubusercontent.com/crowdsecurity/hub
+
+# Правила: если cdn-hub не отдаёт индекс целиком, а GitHub отдаёт, берём их оттуда
+# (config.yaml.local, его не трогают обновления). CDN заработал — возвращаем как было.
+_crowdsec_hub_source() {
+	[[ -d "${CS_ETC:-/etc/crowdsec}" ]] || return 0
+	local f="${CS_ETC:-/etc/crowdsec}/config.yaml.local" had=0
+	grep -q 'luckystack: hub START' "$f" 2>/dev/null && had=1
+	if _url_full "$CS_HUB_CDN" 25; then
+		((had)) || return 0
+		sed -i '/# luckystack: hub START/,/# luckystack: hub END/d' "$f"
+		[[ -s "$f" ]] || rm -f "$f"
+		ui_info "CrowdSec: правила снова качаются с cdn-hub.crowdsec.net."
+		return 0
+	fi
+	((had)) && return 0
+	_url_full "${CS_HUB_GH}/master/.index.json" 40 || { ui_warn "CrowdSec: правила не качаются ни с cdn-hub.crowdsec.net, ни с GitHub."; return 1; }
+	if grep -qE '^cscli:' "$f" 2>/dev/null; then
+		ui_warn "CrowdSec: в ${f} уже есть раздел cscli, адрес правил не меняю."
+		return 1
+	fi
+	cat >>"$f" <<YAML
+# luckystack: hub START (cdn-hub.crowdsec.net обрывает загрузку, правила берём с GitHub)
+cscli:
+  __hub_url_template__: ${CS_HUB_GH}/%s/%s
+  hub_branch: master
+# luckystack: hub END
+YAML
+	chmod 600 "$f"
+	ui_info "CrowdSec: cdn-hub.crowdsec.net обрывает загрузку, правила берутся с GitHub."
+}
+
+# Отдаёт ли репозиторий сам пакет: первые 300 КБ. Без пробы apt ждёт оборванную загрузку несколько минут.
+# Адрес узнать не вышло (пакет уже скачан или apt занят) — решает apt.
+_crowdsec_repo_serves() {
+	local u
+	u="$(apt-get install -y -qq --print-uris --no-install-recommends crowdsec 2>/dev/null | grep -oE "https?://[^']*/crowdsec_[^']*\.deb" | head -1)"
+	[[ -n "$u" ]] || return 0
+	curl -fsSL -r 0-300000 --connect-timeout 10 --max-time 30 -o /dev/null "$u" 2>>"$SETUP_LOG"
+}
+
+# CrowdSec стоит из архива GitHub, а не пакетом?
+_crowdsec_from_github() { [[ -x /usr/local/bin/cscli && ! -L /usr/local/bin/cscli ]] && [[ "$(dpkg-query -W -f='${db:Status-Status}' crowdsec 2>/dev/null)" != installed ]]; }
+
+_crowdsec_gh_unpack() {   # репозиторий файл каталог
+	mkdir -p "$3" && _gh_release_asset "$1" "$2" "$3.tgz" \
+		&& tar xzf "$3.tgz" -C "$3" --strip-components=1 --no-same-owner 2>>"$SETUP_LOG" && rm -f "$3.tgz"
+}
+_crowdsec_gh_wizard() { ( cd "$1" && TERM=dumb bash ./wizard.sh "${@:2}" ) </dev/null; }
+
+_crowdsec_install_github() {
+	[[ "$(uname -m)" == x86_64 ]] || { ui_warn "CrowdSec: на GitHub готовая сборка только для x86_64."; return 1; }
+	ui_info "CrowdSec: репозиторий не отдаёт пакет, беру тот же выпуск с GitHub."
+	local d; d="$(mktemp -d /var/tmp/ls-crowdsec.XXXXXX)" || return 1
+	if ! ui_spin "CrowdSec с GitHub (со сверкой суммы)" _crowdsec_gh_unpack crowdsecurity/crowdsec crowdsec-release.tgz "$d/cs"; then
+		rm -rf "$d"; ui_warn "CrowdSec: с GitHub не скачался или сумма не сошлась."; return 1
+	fi
+	# адрес правил нужен до установщика: он сам их и скачивает
+	# wizard.sh молча выходит, если находит хоть один свой файл от прошлой установки: убираем их в сторону
+	if [[ -n "$(ls -A /etc/crowdsec 2>/dev/null)" ]]; then
+		local old; old="/etc/crowdsec.old-$(date +%Y%m%d-%H%M%S)"
+		mv /etc/crowdsec "$old" && ui_info "CrowdSec: настройки от прошлой установки сохранены в ${old}"
+	fi
+	rm -f /var/lib/crowdsec/data/detect.yaml
+	mkdir -p /etc/crowdsec && _crowdsec_hub_source
+	ui_spin "Установка CrowdSec" _crowdsec_gh_wizard "$d/cs" --unattended || log "crowdsec: wizard.sh вернул ошибку"
+	rm -rf "$d"
+	hash -r
+	_crowdsec_from_github && [[ -f /etc/systemd/system/crowdsec.service && -f /etc/crowdsec/config.yaml ]] || return 1
+	# задачи cron с коротким PATH ищут cscli в /usr/bin
+	[[ -e /usr/bin/cscli ]] || ln -s /usr/local/bin/cscli /usr/bin/cscli
+	systemctl enable crowdsec >>"$SETUP_LOG" 2>&1
+	ui_success "CrowdSec установлен с GitHub, обновлять его будет luckyctl update (apt о нём не знает)."
+}
+
+_crowdsec_bouncer_github() {
+	[[ -x /usr/local/bin/crowdsec-firewall-bouncer ]] && return 0
+	local d a; case "$(uname -m)" in x86_64) a=amd64 ;; aarch64) a=arm64 ;; *) return 1 ;; esac
+	apt_install nftables gettext-base
+	d="$(mktemp -d /var/tmp/ls-bouncer.XXXXXX)" || return 1
+	if ui_spin "Firewall-bouncer CrowdSec с GitHub" _crowdsec_gh_unpack crowdsecurity/cs-firewall-bouncer "crowdsec-firewall-bouncer-linux-${a}.tgz" "$d/b"; then
+		# единственный вопрос установщика: nftables или iptables
+		( cd "$d/b" && printf 'nftables\n' | TERM=dumb sh ./install.sh ) >>"$SETUP_LOG" 2>&1
+	fi
+	rm -rf "$d"
+	[[ -x /usr/local/bin/crowdsec-firewall-bouncer && -f /etc/systemd/system/crowdsec-firewall-bouncer.service ]]
+}
+
+CS_PLUGINS=/usr/local/lib/crowdsec/plugins
+# Подменить программы CrowdSec и его плагины уведомлений (каждый файл целиком, через mv). wizard.sh
+# --binupgrade тут не годится: видит /usr/bin/cscli, принимает установку за пакетную и кладёт cscli туда.
+_crowdsec_put_bins() {
+	local f t
+	for f in "$@"; do
+		[[ -f "$f" && -x "$f" ]] || continue
+		t="${CS_BIN:-/usr/local/bin}"
+		[[ "$f" == */notification-* ]] && t="$CS_PLUGINS"
+		install -m 755 "$f" "$t/.${f##*/}.new" 2>>"$SETUP_LOG" && mv -f "$t/.${f##*/}.new" "$t/${f##*/}" || return 1
+	done
+}
+
+# luckyctl update: новая версия CrowdSec и bouncer, если они стоят с GitHub. Не поднялось — прежние файлы.
+_crowdsec_github_update() {
+	_crowdsec_from_github || return 0
+	local cur d b=/usr/local/bin rc=0
+	d="$(mktemp -d /var/tmp/ls-crowdsec.XXXXXX)" || return 1
+	cur="$(cscli version 2>&1 | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
+	if ! _gh_latest crowdsecurity/crowdsec; then
+		ui_warn "CrowdSec: GitHub не ответил, версию не проверил."; rc=1
+	elif [[ "$GH_TAG" == "$cur" ]]; then
+		ui_info "CrowdSec ${cur} (GitHub): новее нет."
+	elif ui_spin "CrowdSec ${cur} → ${GH_TAG}" _crowdsec_gh_unpack crowdsecurity/crowdsec crowdsec-release.tgz "$d/cs"; then
+		mkdir "$d/old" && cp -a "$b/crowdsec" "$b/cscli" "$d/old/"
+		[[ -d "$CS_PLUGINS" ]] && cp -a "$CS_PLUGINS" "$d/old/plugins"
+		if _crowdsec_put_bins "$d/cs/cmd/crowdsec/crowdsec" "$d/cs/cmd/crowdsec-cli/cscli" "$d"/cs/cmd/notification-*/notification-* \
+			&& systemctl restart crowdsec >>"$SETUP_LOG" 2>&1 && sleep 3 && systemctl is-active --quiet crowdsec; then
+			ui_success "CrowdSec обновлён: ${cur} → ${GH_TAG}."
+		else
+			_crowdsec_put_bins "$d/old/crowdsec" "$d/old/cscli" "$d"/old/plugins/notification-*
+			systemctl reset-failed crowdsec >>"$SETUP_LOG" 2>&1; systemctl restart crowdsec >>"$SETUP_LOG" 2>&1
+			ui_warn "CrowdSec ${GH_TAG} не запустился, вернул ${cur}."; rc=1
+		fi
+	else ui_warn "CrowdSec ${GH_TAG}: не скачался или сумма не сошлась."; rc=1; fi
+	if [[ -x "$b/crowdsec-firewall-bouncer" ]] && _gh_latest crowdsecurity/cs-firewall-bouncer; then
+		cur="$("$b/crowdsec-firewall-bouncer" -V 2>&1 | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
+		if [[ -n "$cur" && "$cur" != "$GH_TAG" ]]; then
+			local a=amd64; [[ "$(uname -m)" == aarch64 ]] && a=arm64
+			cp -a "$b/crowdsec-firewall-bouncer" "$d/"
+			if _crowdsec_gh_unpack crowdsecurity/cs-firewall-bouncer "crowdsec-firewall-bouncer-linux-${a}.tgz" "$d/b" \
+				&& install -m 755 "$d/b/crowdsec-firewall-bouncer" "$b/.cfb.new" && mv -f "$b/.cfb.new" "$b/crowdsec-firewall-bouncer" \
+				&& systemctl restart crowdsec-firewall-bouncer >>"$SETUP_LOG" 2>&1; then
+				ui_success "Firewall-bouncer CrowdSec обновлён: ${cur} → ${GH_TAG}."
+			else
+				rm -f "$b/.cfb.new"; cp -a "$d/crowdsec-firewall-bouncer" "$b/.cfb.new" && mv -f "$b/.cfb.new" "$b/crowdsec-firewall-bouncer"
+				systemctl restart crowdsec-firewall-bouncer >>"$SETUP_LOG" 2>&1
+				ui_warn "Firewall-bouncer CrowdSec: обновить не вышло, вернул ${cur}."; rc=1
+			fi
+		fi
+	fi
+	rm -rf "$d"
+	return "$rc"
+}
+
 # --- CrowdSec (post-install) -------------------------------------------------
 install_crowdsec() {
 	[[ "${FIREWALL:-}" == "crowdsec" ]] || return 0
@@ -1032,20 +1179,27 @@ install_crowdsec() {
 		ui_info "${UI_D}[dry-run]${UI_NC} crowdsec + collections + firewall-bouncer (nftables)"
 		return 0
 	fi
-	ui_spin "Репозиторий CrowdSec" bash -c "curl -s --connect-timeout 15 --max-time 120 https://install.crowdsec.net | bash" || \
-		{ ui_warn "Не удалось добавить репозиторий CrowdSec."; _crowdsec_fallback_ufw; return 0; }
+	local repo_ok=1
+	if ! _crowdsec_from_github; then
+		ui_spin "Репозиторий CrowdSec" bash -c "set -o pipefail; curl -fsS --connect-timeout 15 --max-time 120 https://install.crowdsec.net | bash" || \
+			{ repo_ok=0; ui_warn "Не удалось добавить репозиторий CrowdSec."; }
+	else repo_ok=0; fi
 	# Репозиторий CrowdSec раздаётся через CloudFront — с части VDS (особенно RU)
 	# он не качается (Connection timed out). Без cscli продолжать бессмысленно.
 	# ВАЖНО: успех судим по НАЛИЧИЮ cscli, а НЕ по коду возврата apt. Постинст
 	# crowdsec (cscli setup / hub update / capi register) часто выходит non-zero,
 	# хотя пакет реально установлен и cscli работает. Опора на apt-код давала
 	# ЛОЖНЫЙ фоллбэк на UFW при полностью рабочем crowdsec (acquis/bouncer пропускались).
-	apt_install crowdsec || true
+	if ((repo_ok)) && ! command -v cscli >/dev/null 2>&1 && ! _crowdsec_repo_serves; then repo_ok=0; fi
+	((repo_ok)) && { apt_install crowdsec || true; }
+	hash -r
+	command -v cscli >/dev/null 2>&1 || _crowdsec_install_github
 	if ! command -v cscli >/dev/null 2>&1; then
-		ui_error "Пакет crowdsec не установился (CDN packagecloud/CloudFront недоступен с этого сервера)."
+		ui_error "CrowdSec не установился: ни репозиторий, ни GitHub не отдали его целиком."
 		_crowdsec_fallback_ufw
 		return 0
 	fi
+	_crowdsec_hub_source || true
 	# Без свежего hub-индекса collections install сыпет ошибками
 	sys_run "Обновление hub CrowdSec" cscli hub update || true
 	# Коллекция парсера под активный веб-сервер (nginx или apache2)
@@ -1082,8 +1236,11 @@ install_crowdsec() {
 	# Apache: коллекцию modsecurity пакет CrowdSec ставит сам, оставляем её только при APACHE_WAF=block
 	declare -F _apache_waf_crowdsec >/dev/null && _apache_waf_crowdsec
 	# Bouncer тип 1 — firewall (nftables, без модулей nginx)
-	apt_install crowdsec-firewall-bouncer-nftables || \
-		apt_install crowdsec-firewall-bouncer-iptables || \
+	# apt_install сам пропускает пакеты, которых нет в репозитории, поэтому смотрим на службу
+	if ((repo_ok)); then
+		apt_install crowdsec-firewall-bouncer-nftables || apt_install crowdsec-firewall-bouncer-iptables || true
+	fi
+	systemctl cat crowdsec-firewall-bouncer >/dev/null 2>&1 || _crowdsec_bouncer_github || \
 		ui_warn "firewall-bouncer не установлен — CrowdSec будет детектить, но НЕ банить."
 
 	# ВАЖНО: LAPI CrowdSec по умолчанию слушает 127.0.0.1:8080 — ТОТ ЖЕ порт, что и
@@ -1132,12 +1289,31 @@ ACQ
 	# оба (наш mail-ispconfig.yaml=mail.log + сгенерированный cscli setup.linux.yaml=syslog) →
 	# почтовый брут парсится ДВАЖДЫ (баны срабатывают вдвое агрессивнее). Исключаем mail из syslog.
 	_crowdsec_mail_nodup_syslog
+	if _crowdsec_drop_dup_acquis && ((!changed)); then systemctl restart crowdsec >>"$SETUP_LOG" 2>&1 || true; fi
 	if (( changed )); then
 		# restart, НЕ reload: reload оставляет подтяжку CAPI неинициализированной (см. selfupdate/hub).
 		systemctl restart crowdsec >>"$SETUP_LOG" 2>&1 || true
 		ui_info "CrowdSec: включён детект почтового брута (postfix+dovecot, /var/log/mail.log) — реальные IP."
 	fi
 	return 0
+}
+
+# cscli setup (его запускают и пакет, и wizard.sh) сам пишет setup.postfix.yaml с тем же mail.log и два
+# файла с одним журналом MariaDB. CrowdSec читает журнал по разу на каждый файл, и бан наступает вдвое
+# раньше. Правленные вручную файлы (без подписи cscli setup) не трогаем. Код 0 — что-то убрано.
+_crowdsec_drop_dup_acquis() {
+	local d="${CS_ETC:-/etc/crowdsec}/acquis.d" f rc=1
+	_gen() { [[ -f "$1" ]] && grep -q 'generated by "cscli setup"' "$1"; }
+	if [[ -f "$d/mail-ispconfig.yaml" ]]; then
+		for f in "$d/setup.postfix.yaml" "$d/setup.dovecot.yaml"; do
+			_gen "$f" && rm -f "$f" && rc=0
+		done
+	fi
+	[[ -f "$d/setup.mariadb.yaml" ]] && grep -q '/var/log/mysql/error.log' "$d/setup.mariadb.yaml" \
+		&& _gen "$d/setup.mysql.yaml" && rm -f "$d/setup.mysql.yaml" && rc=0
+	unset -f _gen
+	((rc)) || ui_info "CrowdSec: убраны повторы источников, журналы почты и MariaDB читались дважды."
+	return "$rc"
 }
 
 # Исключить mail.* из /var/log/syslog (rsyslog), чтобы CrowdSec не парсил почту дважды

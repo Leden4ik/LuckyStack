@@ -21,6 +21,11 @@ class ss_fw_list_actions extends listform_actions {
 		parent::onShow();
 	}
 }
+// Подписи «Всем» / «Только IP» берутся прямо в описании списка, а его языковой файл ISPConfig
+// подключает позже: без этого в колонке стояло scope_ip_txt.
+$ss_lng = (isset($_SESSION['s']['language']) && $_SESSION['s']['language'] === 'ru') ? 'ru' : 'en';
+$app->load_language_file('web/admin/lib/lang/'.$ss_lng.'_firewall_restrict_list.lng');
+
 $list = new ss_fw_list_actions();
 $list->onLoad();
 
