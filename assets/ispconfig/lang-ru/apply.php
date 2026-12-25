@@ -42,8 +42,9 @@ foreach($files as $enf) {
 	if(!preg_match(LS_OWN, $name)) foreach($en as $k => $e) {
 		if(!is_string($e)) continue;
 		if(!isset($ru[$k]) || $ru[$k] === $e) {
-			if(isset($own[$e])) $add[$k] = $own[$e];
-			elseif(isset($dict['t'][$e])) $add[$k] = $dict['t'][$e];
+			$n = str_replace("\r\n", "\n", $e);
+			if(isset($own[$n])) $add[$k] = $own[$n];
+			elseif(isset($dict['t'][$n])) $add[$k] = $dict['t'][$n];
 			elseif(!isset($ru[$k])) { $add[$k] = $e; if(preg_match('/[a-z]{4,}/i', $e)) $left++; }
 			continue;
 		}
