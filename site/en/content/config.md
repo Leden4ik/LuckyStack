@@ -56,6 +56,7 @@ All the wizard answers are kept in `/etc/luckystack/setup.conf`. It can be edite
 | SSH_ALLOW_IPS | space-separated IPs | Which addresses are allowed in over SSH, empty means all |
 | SSH_HARDEN | y, n | Key-only login |
 | ISPCONFIG_ADMIN_IPS | space-separated IPs | Which addresses can open the panel |
+| ISPCONFIG_BRANCH | stable, nightly | Where ISPConfig is installed and updated from: the official release or the nightly build. After changing it, run `luckyctl update ispconfig` |
 | ISPCONFIG_PANEL_PORT | number | Panel port |
 | PANEL_FQDN_ONLY | y, n | Panel only by name, not by IP |
 | FTP_TLS_REQUIRED | y, n | FTP only with encryption |

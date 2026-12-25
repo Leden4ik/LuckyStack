@@ -43,7 +43,7 @@ Questions come in groups. If a part is not selected, the questions about it are 
 | Panel port | 8080 | Any free port. The panel opens only by the server name, by IP it is closed |
 | Panel access by IP | empty | Your static IPs separated by spaces. Empty means the panel is open to all addresses |
 | SSH port | current | Enter keeps the port SSH runs on now. A new port is switched on at the very end, with protection against losing access |
-| ISPConfig version | nightly | Nightly is a fresh build from git. Stable is the official release, on new PHP its auto-installer sometimes stops |
+| ISPConfig version | stable | Stable is the official release. Nightly is a build from git made every night: fixes arrive there earlier, and so do bugs. If the server is already on nightly, Enter keeps it |
 | Where to install Roundcube from | developers' site, branch 1.7 | This version can be rolled back. Branch 1.6 gets no fixes since November 2026. The Debian package is older and updates with the system |
 | Backup and notifications | backup at 03:30 | Directory, retention, email and Telegram for notifications |
 

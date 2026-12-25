@@ -2,6 +2,14 @@
 
 Everything LuckyStack adds to ISPConfig is collected in one menu group: System › Add-ons. The native ISPConfig items stay where they are. The group lives in a separate menu directory, so an ISPConfig update does not wipe it.
 
+![The Add-ons group in the System menu, the new ISPConfig 3.4 design](img/panel-menu.webp)
+
+## The ISPConfig 3.4 design {#design}
+
+ISPConfig 3.4 has a new panel design: the main menu is on the left, search is at the top and opens with Ctrl+K, a button in the header switches between light and dark. The LuckyStack pages use its colors and change along with it.
+
+Earlier ISPConfig versions had no dark mode, so LuckyStack added its own switch. On an update to 3.4 it is removed automatically and the native one stays.
+
 ## Menu items {#items}
 
 | Item | What it has |
@@ -43,7 +51,7 @@ The File changes tab shows the last 20 installer steps and which config files ea
 
 On the Settings tab you change the nginx and OpenSSL branch, the build modules, hardening and the address for ISPConfig security emails. Saving only records the setting, it is applied on the next update. The Action log shows who did what, when and from which IP in all the panels of the group.
 
-The screenshots were taken on a test server with the Russian interface, names, domains and addresses are replaced with sample ones.
+The screenshots were taken on a test server with ISPConfig 3.4.1 and the Russian interface, names, domains and addresses are replaced with sample ones.
 
 ## How the panel changes the server {#jobs}
 

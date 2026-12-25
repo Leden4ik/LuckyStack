@@ -31,7 +31,7 @@ in English too (Add-ons → Notifications → Notification language).
   (panel and mail).
 - Protection: CrowdSec or UFW, fail2ban, a malware scan.
 - Monit, Node.js, phpMyAdmin, PostgreSQL with pgAdmin if you want them.
-- ISPConfig, a fresh build of the development branch by default, stable if you prefer.
+- ISPConfig, the official release by default, a nightly build if you prefer.
 
 Everything except the base is a checkbox in the wizard.
 

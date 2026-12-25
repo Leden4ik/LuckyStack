@@ -56,6 +56,7 @@
 | SSH_ALLOW_IPS | IP через пробел | С каких адресов пускать по SSH, пусто значит со всех |
 | SSH_HARDEN | y, n | Вход только по ключу |
 | ISPCONFIG_ADMIN_IPS | IP через пробел | С каких адресов открывается панель |
+| ISPCONFIG_BRANCH | stable, nightly | Откуда ставить и обновлять ISPConfig: официальный выпуск или ночная сборка. После смены выполните `luckyctl update ispconfig` |
 | ISPCONFIG_PANEL_PORT | число | Порт панели |
 | PANEL_FQDN_ONLY | y, n | Панель только по имени, не по IP |
 | FTP_TLS_REQUIRED | y, n | FTP только с шифрованием |

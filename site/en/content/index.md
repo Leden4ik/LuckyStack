@@ -29,7 +29,7 @@ After ISPConfig is installed by the usual guide, nginx comes from packages witho
 | PHP | Several FPM versions at once, from 7.4 to 8.6, the version is chosen per site | Sury |
 | Databases | MariaDB latest LTS, Redis. PostgreSQL optionally | mariadb.org |
 | Mail | Postfix and Dovecot, Rspamd and ClamAV, Roundcube webmail, DKIM, SPF and DMARC | apt and roundcube.net |
-| Panel | ISPConfig 3.3 and the Add-ons group of 10 menu items | ispconfig.org |
+| Panel | ISPConfig 3.4 and the Add-ons group of 10 menu items | ispconfig.org |
 | Protection | CrowdSec with ufw, fail2ban, hardening of SSH, the kernel and PHP, malware scanning | apt |
 | Certificates | Let's Encrypt for sites, the panel and mail, renewed automatically | acme.sh |
 | Maintenance | Daily backup, notifications by email and Telegram, checks of server health, security fixes and mail reputation, a log of file changes | own scripts |

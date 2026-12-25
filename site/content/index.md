@@ -29,7 +29,7 @@ curl -fsSL https://raw.githubusercontent.com/Leden4ik/LuckyStack/main/get.sh | s
 | PHP | Несколько версий FPM сразу, от 7.4 до 8.6, версия выбирается у каждого сайта | Sury |
 | Базы | MariaDB последней LTS, Redis. По желанию PostgreSQL | mariadb.org |
 | Почта | Postfix и Dovecot, Rspamd и ClamAV, вебмейл Roundcube, DKIM, SPF и DMARC | apt и roundcube.net |
-| Панель | ISPConfig 3.3 и группа Дополнения из 10 пунктов меню | ispconfig.org |
+| Панель | ISPConfig 3.4 и группа Дополнения из 10 пунктов меню | ispconfig.org |
 | Защита | CrowdSec с ufw, fail2ban, харденинг SSH, ядра и PHP, проверка на вредоносный код | apt |
 | Сертификаты | Let's Encrypt для сайтов, панели и почты, продление само | acme.sh |
 | Сопровождение | Ежедневный бэкап, уведомления на почту и в Telegram, проверка здоровья, исправлений безопасности и репутации почты, журнал изменений файлов | свои скрипты |
