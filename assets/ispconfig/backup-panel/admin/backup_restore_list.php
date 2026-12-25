@@ -131,7 +131,7 @@ echo '</div></div>';
 echo '</div>';
 // последние backup-задачи
 if(!empty($bjobs)) {
-	echo '<table class="table" style="max-width:720px"><thead class="dark"><tr><th>'.$h(_bL('col_action_txt')).'</th><th>'.$h(_bL('col_status_txt')).'</th><th>'.$h(_bL('col_when_txt')).'</th></tr></thead><tbody>';
+	echo '<table class="table table-auto" style="max-width:720px"><thead class="dark"><tr><th>'.$h(_bL('col_action_txt')).'</th><th>'.$h(_bL('col_status_txt')).'</th><th>'.$h(_bL('col_when_txt')).'</th></tr></thead><tbody>';
 	foreach($bjobs as $j) { $c=($j['status']==='done')?'text-success':(($j['status']==='error')?'text-danger':'text-warning');
 		echo '<tr><td>'.$h($j['action']).'</td><td class="'.$c.'"><b>'.$h($j['status']).'</b>'.($j['result']?' <span class="help-block" style="display:inline">'.$h(mb_substr((string)$j['result'],-80)).'</span>':'').'</td><td>'.$h($j['processed']).'</td></tr>'; }
 	echo '</tbody></table>';
@@ -162,7 +162,7 @@ echo '<div class="alert alert-danger" style="margin-top:18px"><b>'.$h(_bL('warn_
 
 // последние задачи восстановления
 if(!empty($jobs)) {
-	echo '<h3 class="ss-legend">'.$h(_bL('jobs_txt')).'</h3><table class="table"><thead class="dark"><tr><th>#</th><th>'.$h(_bL('col_snapshot_txt')).'</th><th>'.$h(_bL('col_components_txt')).'</th><th>'.$h(_bL('col_status_txt')).'</th><th>'.$h(_bL('col_when_txt')).'</th></tr></thead><tbody>';
+	echo '<h3 class="ss-legend">'.$h(_bL('jobs_txt')).'</h3><table class="table table-auto"><thead class="dark"><tr><th>#</th><th>'.$h(_bL('col_snapshot_txt')).'</th><th>'.$h(_bL('col_components_txt')).'</th><th>'.$h(_bL('col_status_txt')).'</th><th>'.$h(_bL('col_when_txt')).'</th></tr></thead><tbody>';
 	foreach($jobs as $j) {
 		$st = $j['status'];
 		$cls = ($st === 'done') ? 'text-success' : (($st === 'error') ? 'text-danger' : (($st === 'running') ? 'text-warning' : ''));
@@ -177,7 +177,7 @@ if(empty($snaps)) {
 }
 
 echo '<h3 class="ss-legend" style="margin-top:18px;">'.$h(_bL('snaps_txt')).'</h3>';
-echo '<table class="table"><thead class="dark"><tr><th>'.$h(_bL('col_snapshot_txt')).'</th><th>'.$h(_bL('col_size_txt')).'</th><th>'.$h(_bL('col_components_txt')).'</th><th style="width:46%;">'.$h(_bL('col_restore_txt')).'</th></tr></thead><tbody>';
+echo '<table class="table table-auto"><thead class="dark"><tr><th>'.$h(_bL('col_snapshot_txt')).'</th><th>'.$h(_bL('col_size_txt')).'</th><th>'.$h(_bL('col_components_txt')).'</th><th style="width:46%;">'.$h(_bL('col_restore_txt')).'</th></tr></thead><tbody>';
 foreach($snaps as $i => $s) {
 	$present = array_filter(array_map('trim', explode(',', (string)$s['components'])));
 	$sid = 'r'.$i;

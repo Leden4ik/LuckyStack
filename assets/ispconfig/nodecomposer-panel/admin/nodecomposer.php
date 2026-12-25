@@ -165,7 +165,7 @@ if(empty($pkgs)) {
 	echo '<div class="alert alert-info">'.$h(_ncL('no_pkgs_txt')).'</div>';
 } else {
 	echo '<p class="help-block">'.$h(_ncL('updated_txt')).': '.$h($pkgs[0]['updated']).'</p>';
-	echo '<table class="table"><thead class="dark"><tr><th>'.$h(_ncL('pkg_txt')).'</th><th>'.$h(_ncL('ver_txt')).'</th><th style="width:110px;">'.$h(_ncL('action_txt')).'</th></tr></thead><tbody>';
+	echo '<table class="table table-auto"><thead class="dark"><tr><th>'.$h(_ncL('pkg_txt')).'</th><th>'.$h(_ncL('ver_txt')).'</th><th style="width:110px;">'.$h(_ncL('action_txt')).'</th></tr></thead><tbody>';
 	foreach($pkgs as $p) {
 		echo '<tr><td><code>'.$h($p['name']).'</code></td><td>'.$h($p['version']).'</td>'
 			.'<td><a class="btn btn-default btn-xs ss-nc-act" href="#" '.$aact('del', $p['name'], _ncL('confirm_del_txt').' '.$p['name']).$nc_dis.'>'.$h(_ncL('remove_txt')).'</a></td></tr>';
@@ -183,7 +183,7 @@ if(is_array($od) && trim((string)$od['result']) !== '') {
 // последние задачи
 $jobs = $app->db->queryAllRecords("SELECT action, package, status, result, processed FROM nodecomposer_action WHERE tool=? AND domain_id=? ORDER BY id DESC LIMIT 8", $tool, $scope_did);
 if(is_array($jobs) && !empty($jobs)) {
-	echo '<h3 class="ss-legend" style="margin-top:16px;">'.$h(_ncL('jobs_txt')).'</h3><table class="table"><thead class="dark"><tr><th>'.$h(_ncL('action_txt')).'</th><th>'.$h(_ncL('pkg_txt')).'</th><th>'.$h(_ncL('status_txt')).'</th><th>'.$h(_ncL('when_txt')).'</th></tr></thead><tbody>';
+	echo '<h3 class="ss-legend" style="margin-top:16px;">'.$h(_ncL('jobs_txt')).'</h3><table class="table table-auto"><thead class="dark"><tr><th>'.$h(_ncL('action_txt')).'</th><th>'.$h(_ncL('pkg_txt')).'</th><th>'.$h(_ncL('status_txt')).'</th><th>'.$h(_ncL('when_txt')).'</th></tr></thead><tbody>';
 	foreach($jobs as $j) {
 		$cls = ($j['status']==='done')?'text-success':(($j['status']==='error')?'text-danger':(($j['status']==='running')?'text-warning':''));
 		echo '<tr><td>'.$h($j['action']).'</td><td><code>'.$h($j['package']).'</code></td><td class="'.$cls.'"><b>'.$h($j['status']).'</b>'.($j['result']?' <span class="help-block" style="display:inline">'.$h(mb_substr((string)$j['result'],-90)).'</span>':'').'</td><td>'.$h($j['processed']).'</td></tr>';

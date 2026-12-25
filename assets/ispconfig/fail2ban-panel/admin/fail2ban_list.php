@@ -61,7 +61,7 @@ if(empty($jails)) {
 	echo '<p class="help-block">'.$h(_f2L('updated_txt')).': '.$h($upd).' · '.$h(_f2L('apply_hint_txt')).'</p>';
 
 	// сводка по джейлам
-	echo '<table class="table"><thead class="dark"><tr><th>'.$h(_f2L('jail_txt')).'</th><th>'.$h(_f2L('banned_txt')).'</th><th>'.$h(_f2L('failed_txt')).'</th><th>'.$h(_f2L('total_txt')).'</th></tr></thead><tbody>';
+	echo '<table class="table table-auto"><thead class="dark"><tr><th>'.$h(_f2L('jail_txt')).'</th><th>'.$h(_f2L('banned_txt')).'</th><th>'.$h(_f2L('failed_txt')).'</th><th>'.$h(_f2L('total_txt')).'</th></tr></thead><tbody>';
 	foreach($jails as $j) {
 		echo '<tr><td><a href="#jail_'.$h($j['jail']).'"><b>'.$h($j['jail']).'</b></a></td><td>'.(int)$j['banned'].'</td><td>'.(int)$j['failed'].'</td><td>'.(int)$j['total'].'</td></tr>';
 	}
@@ -74,7 +74,7 @@ if(empty($jails)) {
 		if(empty($ips)) continue;
 		$any_banned = true;
 		echo '<a name="jail_'.$h($j['jail']).'"></a><h3 class="ss-legend" style="margin-top:18px;">'.$h(_f2L('jail_txt')).': '.$h($j['jail']).' ('.count($ips).')</h3>';
-		echo '<table class="table"><thead class="dark"><tr><th>IP</th><th style="width:120px;">'.$h(_f2L('action_txt')).'</th></tr></thead><tbody>';
+		echo '<table class="table table-auto"><thead class="dark"><tr><th>IP</th><th style="width:120px;">'.$h(_f2L('action_txt')).'</th></tr></thead><tbody>';
 		foreach($ips as $bip) {
 			echo '<tr><td><code>'.$h($bip).'</code></td><td><a class="btn btn-default btn-xs ss-f2b-unban" href="#" data-jail="'.$h($j['jail']).'" data-ip="'.$h($bip).'">'.$h(_f2L('unban_txt')).'</a></td></tr>';
 		}

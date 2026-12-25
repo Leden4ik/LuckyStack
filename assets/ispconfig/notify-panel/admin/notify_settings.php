@@ -105,7 +105,7 @@ if(is_array($disc)) {
 	$html = '';
 	if(empty($disc)) $html = '<div class="alert alert-info" style="margin:0">'.$h(_nL('discover_none_txt')).'</div>';
 	else {
-		$html = '<table class="table" style="margin:0"><tbody>';
+		$html = '<table class="table table-auto" style="margin:0"><tbody>';
 		foreach($disc as $c) {
 			$html .= '<tr><td><code>'.$h($c['id']).'</code></td><td>'.$h($c['type']).'</td><td>'.$h($c['name']).'</td><td><span class="help-block" style="display:inline">'.$h($c['date']).'</span></td>'
 				.'<td><a href="#" class="btn btn-default btn-xs ss-nt-addchat" data-id="'.$h($c['id']).'">'.$h(_nL('discover_add_txt')).'</a></td></tr>';
@@ -154,7 +154,7 @@ echo '</div></div>';
 echo '</div>';
 
 if(!empty($jobs)) {
-	echo '<table class="table" style="max-width:820px"><thead class="dark"><tr><th>'.$h(_nL('col_action_txt')).'</th><th>'.$h(_nL('col_status_txt')).'</th><th>'.$h(_nL('col_when_txt')).'</th></tr></thead><tbody>';
+	echo '<table class="table table-auto" style="max-width:820px"><thead class="dark"><tr><th>'.$h(_nL('col_action_txt')).'</th><th>'.$h(_nL('col_status_txt')).'</th><th>'.$h(_nL('col_when_txt')).'</th></tr></thead><tbody>';
 	foreach($jobs as $j){ $c=($j['status']==='done')?'text-success':(($j['status']==='error')?'text-danger':'text-warning');
 		echo '<tr><td>'.$h($j['action']).'</td><td class="'.$c.'"><b>'.$h($j['status']).'</b>'.($j['result']?' <span class="help-block" style="display:inline">'.$h($j['result']).'</span>':'').'</td><td>'.$h($j['processed']).'</td></tr>'; }
 	echo '</tbody></table>';

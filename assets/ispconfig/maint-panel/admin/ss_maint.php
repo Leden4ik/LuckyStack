@@ -189,7 +189,7 @@ if($tab === 'overview') {
 		.'<a href="#" class="btn btn-default ss-mt-act" data-do="healthcheck"'.$dis.'>'.$h(_mL('health_btn_txt')).'</a></p>';
 
 	$v = $J('versions');
-	echo '<table class="table" style="max-width:820px"><tbody>';
+	echo '<table class="table table-auto" style="max-width:820px"><tbody>';
 	foreach(array('luckystack', 'os', 'kernel', 'nginx', 'apache', 'waf', 'openssl', 'php', 'php_default', 'mariadb', 'ispconfig', 'roundcube', 'uptime') as $k) {
 		$vk = 'ver_'.$k.'_'.$web.'_txt'; if(_mL($vk) === $vk) $vk = 'ver_'.$k.'_txt';
 		if(!empty($v[$k])) echo '<tr><th style="width:240px">'.$h(_mL($vk)).'</th><td>'.$h($k === 'waf' ? $VAL_LABEL('APACHE_WAF', $v[$k]) : $v[$k]).'</td></tr>';
@@ -203,7 +203,7 @@ if($tab === 'overview') {
 	echo '<h3>'.$h(_mL('security_head_txt')).'</h3>';
 	if(empty($checks)) echo '<p class="help-block">'.$h(_mL('no_data_txt')).'</p>';
 	else {
-		echo '<table class="table" style="max-width:820px"><tbody>';
+		echo '<table class="table table-auto" style="max-width:820px"><tbody>';
 		foreach($checks as $c) echo '<tr><td style="width:24px">'.$icon[$c[0]].'</td><td>'.$h($c[1]).$fix($c[0], $c[1]).'</td></tr>';
 		echo '</tbody></table>';
 	}
@@ -215,7 +215,7 @@ if($tab === 'overview') {
 	echo '<h3>'.$h(_mL('fixes_head_txt')).'</h3><p class="help-block">'.$h($mLw('fixes_desc_txt')).'</p>';
 	if(empty($fx)) echo '<p class="help-block">'.$h(_mL('no_data_txt')).'</p>';
 	else {
-		echo '<table class="table" style="max-width:820px"><colgroup><col style="width:28px"><col></colgroup><tbody>';
+		echo '<table class="table table-auto" style="max-width:820px"><colgroup><col style="width:28px"><col></colgroup><tbody>';
 		foreach($fx as $gn => $rows) {
 			echo '<tr><th colspan="2" style="padding-top:14px">'.$h($gn).'</th></tr>';
 			foreach($rows as $c) {
@@ -231,7 +231,7 @@ if($tab === 'overview') {
 	else {
 		$cn = $hc['counts'];
 		echo '<p>'.$h(_mL('health_time_txt')).' '.$h($hc['time']).': <span class="text-success">OK '.(int)$cn['ok'].'</span>, <span class="text-warning">'.$h(_mL('warn_txt')).' '.(int)$cn['warn'].'</span>, <span class="text-danger">'.$h(_mL('fail_txt')).' '.(int)$cn['fail'].'</span></p>';
-		echo '<table class="table" style="max-width:820px"><tbody>';
+		echo '<table class="table table-auto" style="max-width:820px"><tbody>';
 		$any = false;
 		foreach($hc['groups'] as $gn => $rows) foreach($rows as $c) {
 			if($c[0] === 'ok' || $c[0] === 'info' || in_array($gn, $FIX_GROUPS, true)) continue;
@@ -259,7 +259,7 @@ if($tab === 'update') {
 
 	$rb = $J('rollback');
 	echo '<h3>'.$h(_mL('rollback_head_txt')).'</h3><p>'.$h(_mL('rollback_desc_txt')).'</p>';
-	echo '<table class="table" style="max-width:820px"><tbody>';
+	echo '<table class="table table-auto" style="max-width:820px"><tbody>';
 	foreach($RB_TARGETS as $t) {
 		echo '<tr><th style="width:140px">'.$h(_mL('rollback_'.$t.'_txt')).'</th><td>';
 		if(!empty($rb[$t])) echo $h(_mL('rollback_to_txt')).' '.$h($rb[$t]).'</td><td style="width:120px"><a href="#" class="btn btn-default btn-sm ss-mt-rollback" data-t="'.$h($t).'"'.$dis.'>'.$h(_mL('rollback_btn_txt')).'</a>';
@@ -282,7 +282,7 @@ if($tab === 'update') {
 
 	$jobs = $app->db->queryAllRecords("SELECT id, action, status, result, created, processed FROM ss_maint_job ORDER BY id DESC LIMIT 12");
 	if(is_array($jobs) && !empty($jobs)) {
-		echo '<h3>'.$h(_mL('history_head_txt')).'</h3><table class="table" style="max-width:820px"><thead class="dark"><tr><th>'.$h(_mL('col_action_txt')).'</th><th>'.$h(_mL('col_status_txt')).'</th><th>'.$h(_mL('col_when_txt')).'</th></tr></thead><tbody>';
+		echo '<h3>'.$h(_mL('history_head_txt')).'</h3><table class="table table-auto" style="max-width:820px"><thead class="dark"><tr><th>'.$h(_mL('col_action_txt')).'</th><th>'.$h(_mL('col_status_txt')).'</th><th>'.$h(_mL('col_when_txt')).'</th></tr></thead><tbody>';
 		foreach($jobs as $j) {
 			$c = ($j['status'] === 'done') ? 'text-success' : (($j['status'] === 'error') ? 'text-danger' : 'text-warning');
 			echo '<tr><td>'.$h($j['action']).'</td><td class="'.$c.'"><b>'.$h($j['status']).'</b>'.($j['result'] ? ' <span class="help-block" style="display:inline">'.$h($j['result']).'</span>' : '').'</td><td>'.$h($j['processed'] ?: $j['created']).'</td></tr>';
@@ -298,7 +298,7 @@ if($tab === 'changes') {
 	if(empty($steps)) echo '<p class="help-block">'.$h(_mL('changes_empty_txt')).'</p>';
 	else {
 		$opc = array('+' => 'text-success', '~' => 'text-warning', '-' => 'text-danger');
-		echo '<table class="table" style="max-width:980px"><thead class="dark"><tr><th style="width:150px">'.$h(_mL('col_when_txt')).'</th><th>'.$h(_mL('changes_step_txt')).'</th><th style="width:90px">'.$h(_mL('changes_files_txt')).'</th></tr></thead><tbody>';
+		echo '<table class="table table-auto" style="max-width:980px"><thead class="dark"><tr><th style="width:150px">'.$h(_mL('col_when_txt')).'</th><th>'.$h(_mL('changes_step_txt')).'</th><th style="width:90px">'.$h(_mL('changes_files_txt')).'</th></tr></thead><tbody>';
 		foreach($steps as $i => $s) {
 			$files = isset($s['files']) && is_array($s['files']) ? $s['files'] : array();
 			$total = (int)(isset($s['total']) ? $s['total'] : count($files));
@@ -322,7 +322,7 @@ if($tab === 'settings') {
 	echo '<p>'.$h(_mL('settings_desc_txt')).'</p>';
 	echo '<div class="alert alert-info">'.$h($mLw('settings_apply_txt')).'</div>';
 	foreach($SET_GROUPS as $gl => $keys) {
-		echo '<h3>'.$h(_mL($gl)).'</h3><table class="table" style="max-width:820px"><tbody>';
+		echo '<h3>'.$h(_mL($gl)).'</h3><table class="table table-auto" style="max-width:820px"><tbody>';
 		foreach($keys as $k => $vals) {
 			$cur = isset($cfg[$k]) ? $cfg[$k] : '';
 			// у некоторых настроек на Apache своя подпись (set_KEY_apache_txt), если она есть
@@ -341,7 +341,7 @@ if($tab === 'settings') {
 		}
 		echo '</tbody></table>';
 	}
-	echo '<h3>'.$h(_mL('set_group_mail_txt')).'</h3><table class="table" style="max-width:820px"><tbody><tr><td style="width:300px"><b>'.$h(_mL('sec_email_txt')).'</b><br><span class="help-block" style="display:inline">'.$h(_mL('sec_email_hint_txt')).'</span></td>'
+	echo '<h3>'.$h(_mL('set_group_mail_txt')).'</h3><table class="table table-auto" style="max-width:820px"><tbody><tr><td style="width:300px"><b>'.$h(_mL('sec_email_txt')).'</b><br><span class="help-block" style="display:inline">'.$h(_mL('sec_email_hint_txt')).'</span></td>'
 		.'<td><input type="text" id="mt_sec_email" class="form-control" style="max-width:340px" value="'.$h($g('sec_email') === 'root@localhost' ? '' : $g('sec_email')).'" placeholder="admin@example.com"></td></tr></tbody></table>';
 	echo '<a href="#" class="btn btn-default formbutton-success" id="mt_save"'.$dis.'>'.$h(_mL('save_btn_txt')).'</a>';
 }
@@ -351,7 +351,7 @@ if($tab === 'audit') {
 	$rows = $app->db->queryAllRecords("SELECT created, username, ip, panel, action, detail FROM ss_panel_audit ORDER BY id DESC LIMIT 200");
 	if(!is_array($rows) || empty($rows)) echo '<p class="help-block">'.$h(_mL('audit_empty_txt')).'</p>';
 	else {
-		echo '<table class="table"><thead class="dark"><tr><th>'.$h(_mL('col_when_txt')).'</th><th>'.$h(_mL('col_user_txt')).'</th><th>IP</th><th>'.$h(_mL('col_panel_txt')).'</th><th>'.$h(_mL('col_action_txt')).'</th><th>'.$h(_mL('col_detail_txt')).'</th></tr></thead><tbody>';
+		echo '<table class="table table-auto"><thead class="dark"><tr><th>'.$h(_mL('col_when_txt')).'</th><th>'.$h(_mL('col_user_txt')).'</th><th>IP</th><th>'.$h(_mL('col_panel_txt')).'</th><th>'.$h(_mL('col_action_txt')).'</th><th>'.$h(_mL('col_detail_txt')).'</th></tr></thead><tbody>';
 		foreach($rows as $r) echo '<tr><td style="white-space:nowrap">'.$h($r['created']).'</td><td>'.$h($r['username']).'</td><td>'.$h($r['ip']).'</td><td>'.$h($r['panel']).'</td><td>'.$h($r['action']).'</td><td style="word-break:break-word">'.$h($r['detail']).'</td></tr>';
 		echo '</tbody></table>';
 	}

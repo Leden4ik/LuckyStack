@@ -146,7 +146,7 @@ echo '<h3 class="ss-legend" style="margin-top:16px;">'.$h(_tL('list_head_txt')).
 if(empty($rows)) {
 	echo '<div class="alert alert-info">'.$h(_tL('empty_txt')).'</div>';
 } else {
-	echo '<table class="table"><thead class="dark"><tr><th>'.$h(_tL('col_target_txt')).'</th><th>'.$h(_tL('col_comment_txt')).'</th><th>'.$h(_tL('col_until_txt')).'</th><th>'.$h(_tL('col_added_txt')).'</th><th>'.$h(_tL('col_status_txt')).'</th><th style="width:100px;">'.$h(_tL('col_action_txt')).'</th></tr></thead><tbody>';
+	echo '<table class="table table-auto"><thead class="dark"><tr><th>'.$h(_tL('col_target_txt')).'</th><th>'.$h(_tL('col_comment_txt')).'</th><th>'.$h(_tL('col_until_txt')).'</th><th>'.$h(_tL('col_added_txt')).'</th><th>'.$h(_tL('col_status_txt')).'</th><th style="width:100px;">'.$h(_tL('col_action_txt')).'</th></tr></thead><tbody>';
 	foreach($rows as $r) {
 		$mine = ($my_ip !== '' && _tr_in($my_ip, $r['target']));
 		if((string)$r['note'] !== '') $stt = '<span class="text-danger">'.$h($r['note']).'</span>';

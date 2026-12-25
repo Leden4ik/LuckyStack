@@ -13,10 +13,8 @@
 
 ISPC_GIT="https://git.ispconfig.org/ispconfig/ispconfig3.git"
 ISPC_TARBALL="https://www.ispconfig.org/downloads/ISPConfig-3-stable.tar.gz"
-# Nightly = ветка git stable-3.2, собранная в готовый tarball. Качается надёжно
-# (без капризного git.ispconfig.org) и СОДЕРЖИТ рабочий autoinstall под PHP 8.3/8.4:
-# в старом release-tarball неинтерактивный install.php зацикливается на PHP 8.3+
-# (проверено на Debian 13/trixie). Рекомендуется как источник по умолчанию.
+# Nightly: ночная сборка из git готовым архивом. Была выбором по умолчанию, пока у выпусков 3.3
+# неинтерактивный install.php зацикливался на PHP 8.3+. С 3.4 по умолчанию stable.
 ISPC_NIGHTLY_TARBALL="https://www.ispconfig.org/downloads/ISPConfig-3-nightly.tar.gz"
 ISPC_SRC="/tmp/ispconfig3_install"
 
@@ -137,9 +135,7 @@ _ispconfig_verify_source() {
 	fi
 }
 
-# Fallback, когда git.ispconfig.org недоступен. Падаем на NIGHTLY-tarball (это та же
-# git-ветка stable-3.2, но готовым архивом и с надёжной загрузки), а НЕ на release-
-# stable: у stable неинтерактивный autoinstall зацикливается на PHP 8.3+.
+# Fallback, когда git.ispconfig.org недоступен: nightly, это тот же git готовым архивом.
 # Интерактивно — спрашивает; в unattended — переключает автоматически с warn.
 _ispconfig_offer_stable_fallback() {
 	_ispc_is_tarball && return 1   # уже tarball-источник — некуда падать

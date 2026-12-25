@@ -51,7 +51,9 @@ function ss_action_form($panel) {
 	global $app;
 	$t = $app->auth->csrf_token_get('ss_'.preg_replace('/[^a-z0-9_]/', '', strtolower($panel)));
 	$e = function($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); };
-	return '<form id="ss_act_form" onsubmit="return false;" style="display:none">'
+	// Новый дизайн ISPConfig запрещает перенос в ячейках: длинный текст выталкивал кнопки за край окна.
+	return '<style>#pageContent .table-auto > tbody > tr > td{white-space:normal;overflow-wrap:break-word}#pageContent .table-auto code{white-space:nowrap}</style>'
+		.'<form id="ss_act_form" onsubmit="return false;" style="display:none">'
 		.'<input type="hidden" name="_csrf_id" value="'.$e($t['csrf_id']).'">'
 		.'<input type="hidden" name="_csrf_key" value="'.$e($t['csrf_key']).'">'
 		.'</form>'

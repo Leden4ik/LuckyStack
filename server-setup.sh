@@ -1146,18 +1146,16 @@ run_wizard() {
 	esac
 
 	# --- ISPConfig: источник + порт панели ---
-	# Nightly = git stable-3.2 в готовом tarball: рабочий autoinstall на PHP 8.3/8.4
-	# и надёжная загрузка. У release-stable неинтерактивный install.php зацикливается
-	# на PHP 8.3+ (Debian 13/trixie), поэтому nightly — выбор по умолчанию.
-	# Только надёжные tarball-источники. Установка из git-клона (git.ispconfig.org)
-	# убрана: репозиторий хронически нестабилен (обрывы клона), а nightly даёт ту же
-	# свежую ветку готовым архивом и с рабочим autoinstall.
-	ui_menu "Версия ISPConfig" 1 \
-		"Nightly — свежая стабильная сборка, надёжно ставится автоматически (рекомендуется)" \
-		"Stable — официальный релиз (на новых PHP авто-установка иногда не завершается)"
+	# По умолчанию stable: с 3.4 автоустановка выпуска работает и на новых PHP, раньше из-за неё
+	# по умолчанию стояла nightly. Кто уже на nightly, по Enter на ней и остаётся.
+	# Только архивы: клон с git.ispconfig.org часто обрывается.
+	local _ispc_def=1; [[ "${ISPCONFIG_BRANCH:-}" == nightly ]] && _ispc_def=2
+	ui_menu "Версия ISPConfig" "$_ispc_def" \
+		"Stable: официальный выпуск" \
+		"Nightly: ночная сборка из git, исправления раньше выпуска"
 	case "$UI_MENU_CHOICE" in
-		1) config_set ISPCONFIG_BRANCH nightly ;;
-		2) config_set ISPCONFIG_BRANCH stable ;;
+		1) config_set ISPCONFIG_BRANCH stable ;;
+		2) config_set ISPCONFIG_BRANCH nightly ;;
 	esac
 	ui_info "Доступность выбранного источника проверим на этапе установки ISPConfig."
 

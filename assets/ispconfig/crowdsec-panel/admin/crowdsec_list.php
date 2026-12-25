@@ -75,7 +75,7 @@ $sum = array();
 foreach($by as $o => $n) $sum[] = $h($o).': '.(int)$n;
 echo '<p class="help-block">'.$h(_csL('total_txt')).': <b>'.count($rows).'</b> ('.implode(' · ', $sum).') · '.$h(_csL('updated_txt')).': '.$h($upd).' · '.$h(_csL('apply_hint_txt')).'</p>';
 
-echo '<table class="table"><thead class="dark"><tr>'
+echo '<table class="table table-auto"><thead class="dark"><tr>'
 	.'<th>IP</th><th>'.$h(_csL('country_txt')).'</th><th>'.$h(_csL('as_txt')).'</th>'
 	.'<th>'.$h(_csL('scenario_txt')).'</th><th>'.$h(_csL('origin_txt')).'</th>'
 	.'<th>'.$h(_csL('expires_txt')).'</th><th style="width:110px;">'.$h(_csL('action_txt')).'</th></tr></thead><tbody>';

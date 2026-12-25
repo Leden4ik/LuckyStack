@@ -121,7 +121,7 @@ $sug = $app->db->queryAllRecords("SELECT subnet, ip_count, sample, updated FROM 
 if(is_array($sug) && !empty($sug)) {
 	echo '<h3 class="ss-legend" style="margin-top:16px;">'.$h(_ubL('suggest_head_txt')).'</h3>';
 	echo '<p class="help-block">'.$h(_ubL('suggest_desc_txt')).'</p>';
-	echo '<table class="table"><thead class="dark"><tr><th>'.$h(_ubL('subnet_txt')).'</th><th style="width:90px;">'.$h(_ubL('ipcount_txt')).'</th><th>'.$h(_ubL('sample_txt')).'</th><th style="width:130px;">'.$h(_ubL('action_txt')).'</th></tr></thead><tbody>';
+	echo '<table class="table table-auto"><thead class="dark"><tr><th>'.$h(_ubL('subnet_txt')).'</th><th style="width:90px;">'.$h(_ubL('ipcount_txt')).'</th><th>'.$h(_ubL('sample_txt')).'</th><th style="width:130px;">'.$h(_ubL('action_txt')).'</th></tr></thead><tbody>';
 	foreach($sug as $s) {
 		echo '<tr><td><code>'.$h($s['subnet']).'</code></td><td><b>'.(int)$s['ip_count'].'</b></td>'
 			.'<td><span class="help-block" style="display:inline">'.$h($s['sample']).'</span></td>'
@@ -140,7 +140,7 @@ echo '<h3 class="ss-legend" style="margin-top:16px;">'.$h(_ubL('blocklist_head_t
 if(empty($rows)) {
 	echo '<div class="alert alert-info">'.$h(_ubL('no_blocks_txt')).'</div>';
 } else {
-	echo '<table class="table"><thead class="dark"><tr>'
+	echo '<table class="table table-auto"><thead class="dark"><tr>'
 		.'<th>'.$h(_ubL('target_txt')).'</th><th>'.$h(_ubL('comment_txt')).'</th>'
 		.'<th style="width:90px;">'.$h(_ubL('active_txt')).'</th><th style="width:110px;">'.$h(_ubL('applied_txt')).'</th>'
 		.'<th>'.$h(_ubL('added_txt')).'</th><th style="width:170px;">'.$h(_ubL('action_txt')).'</th></tr></thead><tbody>';
