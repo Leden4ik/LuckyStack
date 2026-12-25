@@ -35,4 +35,7 @@ $wb['bulk_enable_txt'] = 'Enable selected';
 $wb['bulk_disable_txt'] = 'Disable selected';
 $wb['bulk_all_txt'] = 'Select all';
 $wb['bulk_none_txt'] = 'Tick at least one rule first.';
+$wb['native_off_txt'] = 'The ports of this server are managed on the Firewall IP-rules page: it shows which port is open and for which IPs. The built-in ISPConfig firewall is turned off so that two lists do not conflict.';
+$wb['native_open_txt'] = 'Open Firewall IP-rules';
+$wb['native_how_txt'] = 'To bring the built-in firewall back, clear "Firewall managed externally" in System > Server Config > Server.';
 ?>

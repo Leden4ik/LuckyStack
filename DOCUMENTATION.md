@@ -1308,6 +1308,11 @@ mariadb/postfix/dovecot (systemd-override + `limits.conf`), журналируе
   целиком). Пункт меню родного «Firewall» убирается из `module.conf.php` (наш «Firewall IP-rules» встаёт
   на его место). Перехват — ТОЛЬКО при первом заходе (родной `active=y`); после него апдейт НЕ пересевает
   публичные порты, чтобы не воскрешать удалённые админом в панели.
+  На ISPConfig 3.4+ включается и настройка сервера `firewall_managed_externally=y` (System, Server Config, Server):
+  штатный плагин больше не трогает ufw. Один раз, отметка `ISPC_FW_EXTERNAL_DONE`, дальше решает панель. Пока она
+  включена, вместо `firewall_list.php` и `firewall_edit.php` показывается пояснение с кнопкой на «Firewall IP-rules»
+  (`firewall_restrict_native.php`, строка дописывается в штатные файлы и из `--update`).
+  Там же (`_ispconfig_server_cfg`) ставится `rspamd_url` с настоящим портом apps: панель сама подставляет 8081.
 - **Панель Fail2ban** (`ISPC_FAIL2BAN_PANEL=y`, по умолч. y; `_ispconfig_deploy_fail2ban_panel`): пункт меню
   **System → Дополнения → Fail2ban** со статусом джейлов (забанено/неуд.попыток/всего) и списком забаненных IP с кнопкой
   **«Разбанить»**, плюс форма «забанить IP вручную». Интерфейс ISPConfig работает под непривилегированным

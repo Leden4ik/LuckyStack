@@ -137,3 +137,28 @@ real_php() { unset -f php; command -v php >/dev/null 2>&1 || skip "нет php"; 
 	_ispconfig_deploy_ui_ru_logs
 	[ "$(cat "$ISPC_IFACE/web/monitor/show_log.php")" = '<?php // другая версия' ]
 }
+
+@test "штатный Firewall: отключается один раз и только если портами управляет наша страница" {
+	T="$BATS_TEST_TMPDIR"; ISPC_FW_PLUGIN="$T/p"; UFW_BEFORE_RULES="$T/r"; ISPC_FW_EXTERNAL_DONE=""
+	config_set() { printf -v "$1" '%s' "$2"; }
+	_ispc_server_cfg_php() { echo "$1" >>"$T/calls"; echo ok; }
+	_ispc_native_fw_active() { [ -n "$NATIVE" ]; }
+	[ -f /usr/local/ispconfig/server/lib/config.inc.php ] || skip "нужен ISPConfig"
+	echo old >"$ISPC_FW_PLUGIN"; echo '# luckystack: restrict-isp START' >"$UFW_BEFORE_RULES"
+	_ispconfig_server_cfg; [ "$(tail -1 "$T/calls")" = n ]                 # ISPConfig до 3.4
+	echo is_managed_externally >"$ISPC_FW_PLUGIN"
+	NATIVE=1; _ispconfig_server_cfg; [ "$(tail -1 "$T/calls")" = n ]       # работает штатный
+	NATIVE=""; _ispconfig_server_cfg; [ "$(tail -1 "$T/calls")" = y ]; [ "$ISPC_FW_EXTERNAL_DONE" = y ]
+	_ispconfig_server_cfg; [ "$(tail -1 "$T/calls")" = n ]                 # выбор в панели не трогаем
+}
+
+@test "штатные страницы Firewall: пояснение вставляется после проверки прав и один раз" {
+	command -v php >/dev/null || skip "нет php"
+	d="$BATS_TEST_TMPDIR"
+	printf '<?php\n$app->auth->check_module_permissions("admin");\nif(!$app->auth->is_admin()) die("no");\n$x = 1;\n' >"$d/firewall_list.php"
+	printf '<?php\n$other = 1;\n' >"$d/firewall_edit.php"
+	_ispconfig_native_firewall_page "$d"; _ispconfig_native_firewall_page "$d"
+	[ "$(grep -c firewall_restrict_native "$d/firewall_list.php")" = 1 ]
+	sed -n 4p "$d/firewall_list.php" | grep -q firewall_restrict_native
+	[ "$(cat "$d/firewall_edit.php")" = "$(printf '<?php\n$other = 1;')" ]; [ ! -e "$d/firewall_edit.php.new" ]
+}

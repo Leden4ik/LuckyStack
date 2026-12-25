@@ -557,6 +557,9 @@ stage_ispconfig() {
 	# 8.7) Расширение firewall ISPConfig — поле IP-ограничений по портам + плагин
 	_ispconfig_deploy_firewall_ext
 
+	# 8.7.1) Адрес Rspamd с настоящим портом, штатный firewall панели не трогает ufw
+	_ispconfig_server_cfg
+
 	# 8.8) Заморозка vhost — галочка «Не обновлять vhost» у сайта + плагин
 	_ispconfig_deploy_vhost_freeze
 
@@ -1314,12 +1317,81 @@ SQL
 			# теперь правила ведёт панель — снять базовый блок restrict из before.rules (он записан
 			# на этапе security до установки панели и иначе перехватывал бы её правила)
 			declare -F _security_ufw_restrict_persist >/dev/null && command -v ufw >/dev/null 2>&1 && _security_ufw_restrict_persist
+			_ispconfig_native_firewall_page "$IFc"
 		else
 			ui_warn "php -l файлов модуля Firewall IP-rules не прошёл — модуль не развёрнут."
 		fi
 	fi
 
 	ui_success "Firewall ISPConfig расширен: модуль «Firewall IP-rules» (отдельные поля) + плагин (before.rules)."
+}
+
+# Штатные страницы Firewall: вместо них пояснение и кнопка на нашу (firewall_restrict_native.php). Обновление
+# ISPConfig эти файлы заменяет, поэтому строка дописывается и из --update.
+_ispconfig_native_firewall_page() {
+	local f
+	for f in "$1/firewall_list.php" "$1/firewall_edit.php"; do
+		[[ -f "$f" ]] || continue
+		grep -q 'firewall_restrict_native.php' "$f" && continue
+		awk '{ print } !d && /^if\(!\$app->auth->is_admin\(\)\) die\(/ { d = 1; print "if(is_file(__DIR__.\x27/firewall_restrict_native.php\x27)) include __DIR__.\x27/firewall_restrict_native.php\x27; // luckystack" }' "$f" >"$f.new"
+		grep -q 'firewall_restrict_native.php' "$f.new" || { rm -f "$f.new"; log "native-firewall: ${f}: место для вставки не найдено"; continue; }
+		_ispc_put_php "$f" || ui_warn "Страница ${f##*/}: php -l не прошёл, оставлена прежней."
+	done
+	return 0
+}
+
+# Настройки сервера в самой панели (System, Server Config), которые ISPConfig сам не выставит:
+#  • mail/rspamd_url: пустое поле панель заполняет адресом с портом 8081, хотя порт apps может быть другим.
+#    Меняем пустое и адрес на имя этого же сервера, другой адрес задал админ;
+#  • server/firewall_managed_externally=y (ISPConfig 3.4+), если портами управляет «Firewall IP-rules»: выключенная
+#    или удалённая запись штатного firewall выполняла бы ufw disable. Включается один раз (отметка
+#    ISPC_FW_EXTERNAL_DONE), дальше решает панель.
+_ispconfig_server_cfg() {
+	[[ -f /usr/local/ispconfig/server/lib/config.inc.php ]] || return 0
+	[[ "${DRY_RUN:-0}" == "1" ]] && return 0
+	local fw=n out
+	if [[ "${ISPC_FW_EXT:-y}" == "y" && "${ISPC_FW_EXTERNAL_DONE:-}" != "y" ]] \
+		&& grep -q 'is_managed_externally' "${ISPC_FW_PLUGIN:-/usr/local/ispconfig/server/plugins-available/firewall_plugin.inc.php}" 2>/dev/null \
+		&& grep -q 'luckystack: restrict-isp START' "${UFW_BEFORE_RULES:-/etc/ufw/before.rules}" 2>/dev/null \
+		&& ! _ispc_native_fw_active; then fw=y; fi
+	out="$(_ispc_server_cfg_php "$fw")" || { ui_warn "ISPConfig: адрес Rspamd и настройка firewall не записаны, подробности в журнале."; return 1; }
+	[[ "$out" == *"rspamd="* ]] && ui_success "ISPConfig: адрес Rspamd в настройках почты: $(sed -n 's/^rspamd=//p' <<<"$out" | head -1)"
+	if [[ "$fw" == y ]]; then
+		[[ "$out" == *"firewall=y"* ]] && ui_success "ISPConfig: портами управляет «Firewall IP-rules», штатный Firewall панели отключён."
+		config_set ISPC_FW_EXTERNAL_DONE y
+	fi
+	return 0
+}
+
+# Запись через журнал ISPConfig (datalog). Печатает, что изменено, последней строкой ok.
+_ispc_server_cfg_php() {
+	local out
+	# shellcheck disable=SC2016  # это код PHP, $ раскрывает он
+	out="$(FW="$1" php -d display_errors=stderr -r '
+		require "/usr/local/ispconfig/interface/lib/config.inc.php";
+		$conf["start_session"] = false;
+		require "/usr/local/ispconfig/interface/lib/app.inc.php";
+		foreach ($app->db->queryAllRecords("SELECT server_id, mail_server, config FROM server") as $s) {
+			$c = $s["config"];
+			$get = function($k) use ($s) { return preg_match("/^".$k."=([^\r\n]*)/m", $s["config"], $m) ? trim($m[1]) : ""; };
+			$host = $get("hostname"); $port = (int)$get("apps_vhost_port"); $cur = $get("rspamd_url");
+			if ($s["mail_server"] && $get("content_filter") === "rspamd" && $host !== "" && $port > 0) {
+				$url = "https://".$host.":".$port."/rspamd/";
+				if ($cur !== $url && ($cur === "" || preg_match("#^https?://".preg_quote($host, "#").":[0-9]+/rspamd/?$#i", $cur))) {
+					$c = preg_replace("/^rspamd_url=[^\r\n]*/m", "rspamd_url=".$url, $c, 1, $n);
+					if ($n) echo "rspamd=".$url."\n";
+				}
+			}
+			if (getenv("FW") === "y" && $get("firewall_managed_externally") !== "y") {
+				$c = preg_replace("/^firewall_managed_externally=[^\r\n]*/m", "firewall_managed_externally=y", $c, 1, $n);
+				if (!$n) $c = preg_replace("/^\[server\][ \t]*(\r?\n)/m", "[server]$1firewall_managed_externally=y$1", $c, 1, $n);
+				if ($n) echo "firewall=y\n";
+			}
+			if ($c !== $s["config"]) $app->db->datalogUpdate("server", array("config" => $c), "server_id", $s["server_id"]);
+		}
+		echo "ok";' 2>>"${SETUP_LOG:-/dev/null}")"
+	[[ "$out" == *ok ]] || return 1
+	printf '%s\n' "$out"
 }
 
 # Панель Fail2ban: таблицы (кэш статуса + очередь действий) + admin-страница + root-cron + меню.

@@ -332,6 +332,7 @@ run_update_mode() {
 		# 3.2.1) Переналить расширение firewall ISPConfig (обновление ISPConfig затирает правки UI формы)
 		if declare -F _ispconfig_deploy_firewall_ext >/dev/null && [[ -f /usr/local/ispconfig/server/lib/config.inc.php ]]; then
 			_upd_run "Расширение firewall ISPConfig (IP-ограничения портов)" _ispconfig_deploy_firewall_ext
+			_upd_run "ISPConfig: адрес Rspamd, штатный Firewall" _ispconfig_server_cfg
 		fi
 		# 3.2.2) Переналить заморозку vhost (галочка «Не обновлять vhost» + плагин)
 		if declare -F _ispconfig_deploy_vhost_freeze >/dev/null && [[ -f /usr/local/ispconfig/server/lib/config.inc.php ]]; then
