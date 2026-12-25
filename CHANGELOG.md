@@ -4,6 +4,13 @@
 возможностями. Обновиться: `luckyctl self-update`, вернуться назад:
 `luckyctl rollback luckystack`.
 
+## Не выпущено
+
+- Повторная установка плагинов Roundcube, в том числе при `luckyctl update ispconfig`, снимала у
+  пользователя API веб-почты ограничение по адресам. Теперь список сохраняется. Если он уже пропал
+  (в панели у пользователя `roundcube` пустой список), удалите строку `RCPLUGINS_API_IPS` из
+  setup.conf и запустите `luckyctl update rcplugins`.
+
 ## 0.1.23 — 2026-12-25
 
 - ISPConfig 3.4 перестал подписывать DKIM письма, которые сайты отправляют через mail() и sendmail.

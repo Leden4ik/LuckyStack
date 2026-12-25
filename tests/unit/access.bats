@@ -15,6 +15,8 @@ setup() {
 		case "$*" in
 			*"CONCAT('='"*) echo "=$(cat "$DB")" ;;
 			*SELECT*) cat "$DB" ;;
+			*"DELETE FROM remote_user"*) : >"$DB" ;;
+			*"INSERT INTO remote_user"*) sed -nE "s/.*,'y','([^']*)',.*/\1/p" <<<"$*" | tr -d '\n' >"$DB" ;;
 			*"SET remote_ips='"*) sed -E "s/.*remote_ips='([^']*)'.*/\1/" <<<"$*" >"$DB" ;;
 		esac
 	}
@@ -78,6 +80,19 @@ setup() {
 	NOUSER=""; _rc_api_ips_sync u; [ "$(cat "$DB")" = "$WANT" ]
 	: >"$DB"; _rc_create_remote_user; [ "$RCPLUGINS_API_IPS" = "$WANT" ]
 	_rc_api_ips_sync u; [ -z "$(cat "$DB")" ]
+}
+
+@test "API: повторная установка плагинов сохраняет список, свой и заданный вручную" {
+	openssl() { echo hash; }; gen_password() { echo pw; }
+	_rc_api_ips_sync u
+	for _ in 1 2; do
+		_rc_create_remote_user; [ "$(cat "$DB")" = "$WANT" ]
+		_rc_api_ips_sync u; [ "$(cat "$DB")" = "$WANT" ]; [ "$RCPLUGINS_API_IPS" = "$WANT" ]
+	done
+	# адреса сервера сменились: перенесённый список обновляется
+	RCPLUGINS_API_IPS="127.0.0.1,198.51.100.9"; echo "$RCPLUGINS_API_IPS" >"$DB"
+	_rc_create_remote_user; _rc_api_ips_sync u; [ "$(cat "$DB")" = "$WANT" ]
+	echo 203.0.113.7 >"$DB"; _rc_create_remote_user; _rc_api_ips_sync u; [ "$(cat "$DB")" = 203.0.113.7 ]
 }
 
 @test "DKIM писем сайтов: включается один раз, выбор в панели и старый ISPConfig не трогаются" {

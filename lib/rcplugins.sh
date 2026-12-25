@@ -128,8 +128,9 @@ stage_rcplugins() {
 	find "$pdir"/ispconfig3_* -name 'config.inc.php' -exec chown root:www-data {} \; -exec chmod 640 {} \; 2>/dev/null || true
 
 	# --- 6) Проверка доступа к API (необязательная, информативная) ---
-	_rc_verify_api "$soap_url"
+	# сначала список адресов: перенесённый мог устареть, тогда вход с ним не пройдёт
 	_rc_api_ips_sync "$soap_url"
+	_rc_verify_api "$soap_url"
 
 	ui_success "Плагины ISPConfig для Roundcube установлены: ${copied[*]}"
 	ui_info "Пользователи Roundcube теперь могут менять пароль, ставить автоответчик, фильтры и пересылку."
@@ -151,14 +152,15 @@ _rc_create_remote_user() {
 	# (+ remote_access='y', remote_ips NULL = с любого IP; список адресов ставит _rc_api_ips_sync
 	# после проверки входа). Имена username/password/
 	# functions в этой таблице НЕ существуют (ERROR 1054).
-	# Идемпотентно: убираем прежнего одноимённого. Список адресов, который задал админ, сохраняем.
+	# Идемпотентно: убираем прежнего одноимённого. Список адресов переходит новому, и наш, и заданный
+	# админом: пустой список после пересоздания выглядел бы как ограничение, снятое вручную.
 	local ips ips_sql=NULL
 	ips="$(_rc_mysql -NBe "SELECT CONCAT('=', IFNULL(remote_ips,'')) FROM remote_user WHERE remote_username='${RC_API_USER}'" 2>/dev/null | tr -d ' ')"
 	# Пользователя не было (новая или переустановленная панель): список от прошлой установки забываем,
 	# иначе пустой список нового пользователя выглядел бы как ограничение, снятое вручную.
 	[[ -z "$ips" && -n "${RCPLUGINS_API_IPS:-}" ]] && config_set RCPLUGINS_API_IPS ""
 	ips="${ips#=}"
-	[[ "$ips" =~ ^[0-9A-Za-z.:,-]+$ && "$ips" != "${RCPLUGINS_API_IPS:-}" ]] && ips_sql="'${ips}'"
+	[[ "$ips" =~ ^[0-9A-Za-z.:,-]+$ ]] && ips_sql="'${ips}'"
 	_rc_mysql -e "DELETE FROM remote_user WHERE remote_username='${RC_API_USER}';" >>"$SETUP_LOG" 2>&1 || true
 	# Экранируем хеш для SQL (содержит '$' и '/', но не кавычки).
 	local h_esc="${hash//\'/\'\'}"
