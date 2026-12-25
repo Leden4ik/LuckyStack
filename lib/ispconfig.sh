@@ -2565,7 +2565,7 @@ _ispconfig_deploy_ui_ru_logs() {
 
 	if [[ -f "$A/common/ss_log.inc.php" ]] && php -l "$A/common/ss_log.inc.php" >/dev/null 2>&1; then
 		install -m 644 "$A/common/ss_log.inc.php" "$I/lib/ss_log.inc.php" 2>>"$SETUP_LOG" || return 1
-		chown ispconfig:ispconfig "$I/lib/ss_log.inc.php" 2>/dev/null
+		chown ispconfig:ispconfig "$I/lib/ss_log.inc.php" 2>/dev/null || true
 		f="$I/web/monitor/show_log.php"
 		if [[ -f "$f" ]] && ! grep -q ss_log_html "$f" && grep -qF '$app->tpl->setVar("log_data", $logDataHtml);' "$f"; then
 			awk 'index($0, "$app->tpl->setVar(\"log_data\", $logDataHtml);") {

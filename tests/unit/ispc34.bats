@@ -129,6 +129,7 @@ real_php() { unset -f php; command -v php >/dev/null 2>&1 || skip "нет php"; 
 	export ISPC_IFACE="$T/iface2" ASSETS_DIR="$REPO/assets"
 	mkdir -p "$ISPC_IFACE/lib/lang" "$ISPC_IFACE/web/monitor"
 	mv_keep() { mv -f "$1" "$2"; }
+	chown() { return 1; }  # пользователя ispconfig может не быть
 	printf '%s\n' '<?php' '$logDataHtml = "";' '$app->tpl->setVar("log_data", $logDataHtml);' >"$ISPC_IFACE/web/monitor/show_log.php"
 	_ispconfig_deploy_ui_ru_logs; _ispconfig_deploy_ui_ru_logs
 	[ "$(grep -c ss_log_html "$ISPC_IFACE/web/monitor/show_log.php")" = 1 ]
