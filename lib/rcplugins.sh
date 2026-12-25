@@ -153,7 +153,11 @@ _rc_create_remote_user() {
 	# functions в этой таблице НЕ существуют (ERROR 1054).
 	# Идемпотентно: убираем прежнего одноимённого. Список адресов, который задал админ, сохраняем.
 	local ips ips_sql=NULL
-	ips="$(_rc_mysql -NBe "SELECT IFNULL(remote_ips,'') FROM remote_user WHERE remote_username='${RC_API_USER}'" 2>/dev/null | tr -d ' ')"
+	ips="$(_rc_mysql -NBe "SELECT CONCAT('=', IFNULL(remote_ips,'')) FROM remote_user WHERE remote_username='${RC_API_USER}'" 2>/dev/null | tr -d ' ')"
+	# Пользователя не было (новая или переустановленная панель): список от прошлой установки забываем,
+	# иначе пустой список нового пользователя выглядел бы как ограничение, снятое вручную.
+	[[ -z "$ips" && -n "${RCPLUGINS_API_IPS:-}" ]] && config_set RCPLUGINS_API_IPS ""
+	ips="${ips#=}"
 	[[ "$ips" =~ ^[0-9A-Za-z.:,-]+$ && "$ips" != "${RCPLUGINS_API_IPS:-}" ]] && ips_sql="'${ips}'"
 	_rc_mysql -e "DELETE FROM remote_user WHERE remote_username='${RC_API_USER}';" >>"$SETUP_LOG" 2>&1 || true
 	# Экранируем хеш для SQL (содержит '$' и '/', но не кавычки).

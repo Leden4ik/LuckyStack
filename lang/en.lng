@@ -2554,3 +2554,6 @@ _I18N["Remote API-пользователь %s: %s → %s"]="Remote API user %s: 
 _I18N["[dry-run]%s каталоги сайтов, почты и веб-журналов: 0711"]="[dry-run]%s website, mail and web log folders: 0711"
 _I18N["Каталоги сайтов, почты и веб-журналов: просмотр списка закрыт для других пользователей (%s шт.)."]="Website, mail and web log folders: other users can no longer list them (%s folders)."
 _I18N["Каталоги сайтов и почты (без просмотра для всех)"]="Website and mail folders (no listing for everyone)"
+_I18N["DKIM: подпись писем, отправленных сайтами, не включена, подробности в журнале."]="DKIM: signing of mail sent by websites was not enabled, see the log."
+_I18N["DKIM: письма, отправленные сайтами через mail() и sendmail, подписываются (ISPConfig 3.4 это выключает)."]="DKIM: mail sent by websites with mail() and sendmail is signed (ISPConfig 3.4 turns this off)."
+_I18N["DKIM: подпись писем, отправленных сайтами"]="DKIM: signing of mail sent by websites"

@@ -348,6 +348,9 @@ run_update_mode() {
 		if declare -F _ispconfig_le_p384 >/dev/null && [[ -f /usr/local/ispconfig/server/lib/config.inc.php ]]; then
 			_upd_run "Let's Encrypt: ключи сайтов ec-384" _ispconfig_le_p384
 		fi
+		if declare -F _ispconfig_dkim_sign_local >/dev/null && [[ -f /usr/local/ispconfig/server/lib/config.inc.php ]]; then
+			_upd_run "DKIM: подпись писем, отправленных сайтами" _ispconfig_dkim_sign_local
+		fi
 		# 3.2.4) Переналить панель Fail2ban (страница/меню затираются обновлением ISPConfig; cron/таблицы — идемпотентно)
 		if declare -F _ispconfig_deploy_fail2ban_panel >/dev/null && [[ -f /usr/local/ispconfig/server/lib/config.inc.php ]]; then
 			_upd_run "Панель Fail2ban (баны/разбан + статус)" _ispconfig_deploy_fail2ban_panel

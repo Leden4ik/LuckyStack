@@ -4,7 +4,7 @@
 load helpers
 
 setup() {
-	load_libs security rcplugins
+	load_libs security rcplugins ispconfig
 	DB="${BATS_TEST_TMPDIR}/ips"; : >"$DB"
 	SERVER_FQDN=server.example.com RCPLUGINS_API_IPS=""
 	config_set() { printf -v "$1" '%s' "$2"; }
@@ -67,4 +67,27 @@ setup() {
 	for d in www www/clients www/clients/client1 vmail; do [ "$(stat -c %a "$r/var/$d")" = 711 ]; done
 	[ "$(stat -c %a "$r/var/log/ispconfig/httpd")" = 2771 ]
 	[ "$(stat -c %a "$r/var/www/clients/client1/web1")" = 755 ]
+}
+
+@test "API: у переустановленной панели список прошлой установки забывается, ручной выбор нет" {
+	openssl() { echo hash; }; gen_password() { echo pw; }
+	RCPLUGINS_API_IPS="$WANT"; NOUSER=1
+	eval "$(declare -f _rc_mysql | sed '1s/_rc_mysql/_db/')"
+	_rc_mysql() { case "$*" in *SELECT*) [ -n "$NOUSER" ] || _db "$@" ;; *) _db "$@" ;; esac; }
+	_rc_create_remote_user; [ -z "$RCPLUGINS_API_IPS" ]
+	NOUSER=""; _rc_api_ips_sync u; [ "$(cat "$DB")" = "$WANT" ]
+	: >"$DB"; _rc_create_remote_user; [ "$RCPLUGINS_API_IPS" = "$WANT" ]
+	_rc_api_ips_sync u; [ -z "$(cat "$DB")" ]
+}
+
+@test "DKIM писем сайтов: включается один раз, выбор в панели и старый ISPConfig не трогаются" {
+	C="${BATS_TEST_TMPDIR}/cfg"; MAIL_DKIM_LOCAL_DONE=""
+	_ispc_mysql() { cat "$C"; }
+	_ispc_dkim_local_on() { sed -i 's/^rspamd_dkim_sign_local=n/rspamd_dkim_sign_local=y/' "$C"; }
+	printf '[mail]\nrspamd_url=x\n' >"$C"; _ispconfig_dkim_sign_local; [ -z "$MAIL_DKIM_LOCAL_DONE" ]
+	printf '[mail]\nrspamd_dkim_sign_local=n\n' >"$C"
+	MAIL_DKIM_LOCAL=n _ispconfig_dkim_sign_local; grep -q '=n' "$C"
+	_ispconfig_dkim_sign_local; grep -q '=y' "$C"; [ "$MAIL_DKIM_LOCAL_DONE" = y ]
+	sed -i 's/=y/=n/' "$C"; _ispconfig_dkim_sign_local; grep -q '=n' "$C"
+	_ispconfig_dkim_sign_local new; grep -q '=y' "$C"
 }

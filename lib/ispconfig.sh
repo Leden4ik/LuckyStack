@@ -566,6 +566,9 @@ stage_ispconfig() {
 	# 8.9.1) Ключи Let's Encrypt P-384: старые сборки просят ec-256, а acme.sh его больше не берёт
 	_ispconfig_le_p384
 
+	# 8.9.1.1) DKIM и для писем, отправленных сайтами через mail()/sendmail
+	_ispconfig_dkim_sign_local new
+
 	# 8.9.2) Русский перевод ISPConfig и цвет в журналах
 	_ispconfig_deploy_ui_ru_logs
 
@@ -2542,6 +2545,40 @@ _ispconfig_le_p384() {
 	fi
 	mv_keep "$f.new" "$f" || return 1
 	ui_success "Let's Encrypt: новые сертификаты сайтов выпускаются с ключом ec-384 (ec-256 acme.sh больше не принимает)."
+}
+
+# С ISPConfig 3.4 письма, отправленные с самого сервера без авторизации (mail() и sendmail у сайтов,
+# cron, уведомления), по умолчанию не подписываются DKIM: rspamd_dkim_sign_local=n. До 3.4 подпись
+# была, и при DMARC p=reject без неё остаётся один SPF. Возвращаем подпись один раз: если потом её
+# выключат в панели (System, Server Config, Mail), выбор не трогаем. MAIL_DKIM_LOCAL=n — не включать.
+# В более старых ISPConfig такой настройки нет, там делать нечего. «new» — панель только что поставлена.
+_ispconfig_dkim_sign_local() {
+	[[ "${MAIL_DKIM_LOCAL:-y}" == "y" ]] || return 0
+	[[ "${DRY_RUN:-0}" == "1" ]] && return 0
+	[[ "${1:-}" != new && "${MAIL_DKIM_LOCAL_DONE:-}" == "y" ]] && return 0
+	local cur
+	cur="$(_ispc_mysql -N -B -r -e "SELECT config FROM server WHERE mail_server=1" 2>/dev/null | grep -oE '^rspamd_dkim_sign_local=[yn]' | sort -u)"
+	[[ -n "$cur" ]] || return 0
+	if [[ "$cur" == *"=n"* ]]; then
+		_ispc_dkim_local_on || { ui_warn "DKIM: подпись писем, отправленных сайтами, не включена, подробности в журнале."; return 1; }
+		ui_success "DKIM: письма, отправленные сайтами через mail() и sendmail, подписываются (ISPConfig 3.4 это выключает)."
+	fi
+	config_set MAIL_DKIM_LOCAL_DONE y
+}
+
+# Через журнал ISPConfig (datalog): тогда сервер сам перепишет настройки Rspamd и перечитает их.
+_ispc_dkim_local_on() {
+	# shellcheck disable=SC2016  # это код PHP, $ раскрывает он
+	[[ "$(php -d display_errors=stderr -r '
+		require "/usr/local/ispconfig/interface/lib/config.inc.php";
+		$conf["start_session"] = false;
+		require "/usr/local/ispconfig/interface/lib/app.inc.php";
+		foreach ($app->db->queryAllRecords("SELECT server_id, config FROM server WHERE mail_server = 1") as $s) {
+			$new = preg_replace("/^rspamd_dkim_sign_local=n/m", "rspamd_dkim_sign_local=y", $s["config"], -1, $n);
+			if ($n) $app->db->datalogUpdate("server", array("config" => $new), "server_id", $s["server_id"]);
+		}
+		echo "ok";' 2>>"${SETUP_LOG:-/dev/null}")" == ok ]] || return 1
+	_ispc_mysql -N -B -r -e "SELECT config FROM server WHERE mail_server=1" 2>/dev/null | grep -q '^rspamd_dkim_sign_local=y'
 }
 
 # Заменить файл ISPConfig новой версией ($1.new), если она проходит php -l.
