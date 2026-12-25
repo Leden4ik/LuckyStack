@@ -4,7 +4,7 @@
 возможностями. Обновиться: `luckyctl self-update`, вернуться назад:
 `luckyctl rollback luckystack`.
 
-## Не выпущено
+## 0.1.23 — 2026-12-25
 
 - ISPConfig 3.4 перестал подписывать DKIM письма, которые сайты отправляют через mail() и sendmail.
   С DMARC `p=reject` такие письма держались бы на одном SPF. LuckyStack включает подпись обратно при
