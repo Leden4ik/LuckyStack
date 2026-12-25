@@ -4,7 +4,7 @@
 возможностями. Обновиться: `luckyctl self-update`, вернуться назад:
 `luckyctl rollback luckystack`.
 
-## Не выпущено
+## 0.1.25 — 2026-12-25
 
 - Файлы настроек сайтов (nginx и Apache, пулы PHP-FPM, задания cron) закрыты от других пользователей
   системы, как в новых установках ISPConfig 3.4. На стоящих серверах это делает `luckyctl update security`.
