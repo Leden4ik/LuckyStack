@@ -161,6 +161,9 @@ section.block > h2 + p { color: var(--muted); font-size: 1.05rem; max-width: 62c
 .card h3 { margin-top: 10px; }
 .card p { font-size: .93rem; color: var(--muted); line-height: 1.55; }
 
+.term { margin: 26px 0 0; }
+.term .shot-frame { max-width: 760px; }
+
 .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 28px; }
 .gallery figure { margin: 0; }
 .gallery figure.wide { grid-column: 1 / -1; }
@@ -264,6 +267,21 @@ dialog.viewer button { position: fixed; top: 14px; right: 18px; font: 600 .8rem/
       <div class="card"><span class="k">Данные</span><h3>Бэкапы по расписанию</h3><p>Базы, конфиги, при желании сайты и почта. Восстановление из панели и копия на другой сервер.</p></div>
       <div class="card"><span class="k">Сопровождение</span><h3>Проверки и уведомления</h3><p>Ежедневный монитор, письма и Telegram: упавшие службы, сертификаты, вышедшие исправления, чёрные списки.</p></div>
     </div>
+  </section>
+
+  <section class="block" id="install">
+    <span class="label">Установка</span>
+    <h2>Как проходит установка</h2>
+    <p>Выбираете язык, отвечаете на вопросы мастера, дальше этапы идут сами. На записи демо-прогон, часть вопросов вырезана. Настоящая установка дольше: nginx собирается на сервере.</p>
+    <figure class="term">
+      <div class="shot-frame">
+        <div class="bar"><i></i><i></i><i></i><span>server-setup.sh --dry-run</span></div>
+        <picture>
+          <source media="(prefers-reduced-motion: reduce)" srcset="img/install-ru.webp">
+          <img src="img/install-ru.gif" width="708" height="648" loading="lazy" alt="Запись установки: выбор языка, меню, мастер, этапы и итог с адресами">
+        </picture>
+      </div>
+    </figure>
   </section>
 
   <section class="block" id="screens">
