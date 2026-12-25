@@ -61,3 +61,13 @@ setup() {
 	[[ "$(sed -n 1p <<<"$plain")" == "│  4) [x] раз"* ]]
 	[[ "$(sed -n 2p <<<"$plain")" == "│         "[![:space:]]* ]]
 }
+
+@test "заставка: не в терминале и в узком окне обычный заголовок" {
+	out="$(TERM=xterm UI_COLS_CACHE=100 ui_splash 1.2.3 | cat)"
+	[[ "$out" == *"LuckyStack v1.2.3"* && "$out" != *"█"* ]]
+}
+
+@test "логотип не шире заявленного и влезает в 80 колонок" {
+	while IFS= read -r l; do [ "$(ui_vislen "$l")" -le "$UI_LOGO_W" ]; done <<<"$UI_LOGO"
+	[ "$UI_LOGO_W" -lt 80 ]
+}

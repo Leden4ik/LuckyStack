@@ -2563,3 +2563,5 @@ _I18N["Файлы настроек сайтов (nginx, PHP-FPM, cron): закр
 _I18N["DKIM: подпись писем, отправленных сайтами, не включена, подробности в журнале."]="DKIM: signing of mail sent by websites was not enabled, see the log."
 _I18N["DKIM: письма, отправленные сайтами через mail() и sendmail, подписываются (ISPConfig 3.4 это выключает)."]="DKIM: mail sent by websites with mail() and sendmail is signed (ISPConfig 3.4 turns this off)."
 _I18N["DKIM: подпись писем, отправленных сайтами"]="DKIM: signing of mail sent by websites"
+_I18N["Имя: %s%s%s"]="Host name: %s%s%s"
+_I18N["Память: %s ГБ, ядер: %s, свободно на диске: %s ГБ"]="Memory: %s GB, CPU cores: %s, free disk space: %s GB"

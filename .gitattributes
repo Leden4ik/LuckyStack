@@ -2,8 +2,10 @@
 *.png binary
 *.jpg binary
 *.ico binary
+*.gif binary
 *.gz binary
 *.gpg binary
-# сайт с документацией в выпуск не входит
+# сайт с документацией и картинки README в выпуск не входят
 site export-ignore
+docs export-ignore
 .github export-ignore

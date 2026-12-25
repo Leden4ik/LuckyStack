@@ -1,6 +1,23 @@
-# LuckyStack
+<p align="center"><img src="docs/img/logo.svg" alt="" width="96"></p>
+<h1 align="center">LuckyStack</h1>
+<p align="center">Сервер хостинга на ISPConfig одной командой и помощь с его обслуживанием потом.</p>
+<p align="center"><a href="README.md">English</a> | <b>Русский</b></p>
+<p align="center"><a href="https://luckystack.luckyman.name/docs/">Документация</a> · <a href="GETTING-STARTED.md">Первые шаги</a> · <a href="CHANGELOG.md">Изменения</a></p>
+<p align="center">
+  <a href="https://github.com/Leden4ik/LuckyStack/releases/latest"><img src="https://img.shields.io/github/v/release/Leden4ik/LuckyStack?label=%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F&color=ffb347" alt="Последний выпуск"></a>
+  <img src="https://img.shields.io/badge/Debian-12%20%7C%2013-7fd3ff" alt="Debian 12, 13">
+  <img src="https://img.shields.io/badge/Ubuntu-22.04%2B-7fd3ff" alt="Ubuntu 22.04+">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-5b6790" alt="MIT"></a>
+</p>
 
-[English](README.md)
+```bash
+curl -fsSL https://raw.githubusercontent.com/Leden4ik/LuckyStack/main/get.sh | sudo bash
+```
+
+![Установка: язык, меню, мастер, этапы и итог](docs/img/install-ru.gif)
+
+На записи демо-прогон (`--dry-run`), часть вопросов мастера вырезана. Настоящая установка идёт дольше:
+nginx собирается прямо на сервере.
 
 Установщик сервера хостинга на ISPConfig. Ставит nginx, PHP, MariaDB, почту, DNS,
 FTP, сертификаты и саму панель, а потом остаётся на сервере и помогает его
@@ -50,6 +67,16 @@ ModSecurity с правилами OWASP CRS. По умолчанию WAF тол�
 - Заморозка vhost: правки в конфиге сайта не пропадают, когда ISPConfig его
   перегенерирует.
 - Автотюнинг MariaDB, PHP и Postfix под память сервера.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="https://luckystack.luckyman.name/img/maint-overview-light.webp">
+  <img src="https://luckystack.luckyman.name/img/maint-overview-dark.webp" alt="Панель обслуживания: версии и проверки безопасности с кнопками исправления" width="720">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="https://luckystack.luckyman.name/img/crowdsec-light.webp">
+  <img src="https://luckystack.luckyman.name/img/crowdsec-dark.webp" alt="Панель CrowdSec: кто забанен, за что, и кнопка снятия бана" width="720">
+</picture>
 
 ## Требования
 

@@ -1,6 +1,23 @@
-# LuckyStack
+<p align="center"><img src="docs/img/logo.svg" alt="" width="96"></p>
+<h1 align="center">LuckyStack</h1>
+<p align="center">A hosting server on ISPConfig in one command, and help with looking after it later.</p>
+<p align="center"><b>English</b> | <a href="README.ru.md">Русский</a></p>
+<p align="center"><a href="https://luckystack.luckyman.name/en/docs/">Documentation</a> · <a href="GETTING-STARTED.md">First steps</a> · <a href="CHANGELOG.md">Changes</a></p>
+<p align="center">
+  <a href="https://github.com/Leden4ik/LuckyStack/releases/latest"><img src="https://img.shields.io/github/v/release/Leden4ik/LuckyStack?label=release&color=ffb347" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/Debian-12%20%7C%2013-7fd3ff" alt="Debian 12, 13">
+  <img src="https://img.shields.io/badge/Ubuntu-22.04%2B-7fd3ff" alt="Ubuntu 22.04+">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-5b6790" alt="MIT"></a>
+</p>
 
-[Русский](README.ru.md)
+```bash
+curl -fsSL https://raw.githubusercontent.com/Leden4ik/LuckyStack/main/get.sh | sudo bash
+```
+
+![Install: language, menu, wizard, stages and the result](docs/img/install-en.gif)
+
+This is the demo run (`--dry-run`), part of the wizard questions is cut out. A real install takes longer:
+nginx is compiled on the server.
 
 An installer for a hosting server on ISPConfig. It sets up nginx, PHP, MariaDB, mail,
 DNS, FTP, certificates and the panel itself, and then it stays on the server and helps
@@ -50,6 +67,18 @@ ModSecurity with the OWASP CRS rules. By default the WAF only watches and logs.
 - Backups on a timer and restore from the panel.
 - Vhost freeze: your edits in a site config survive when ISPConfig regenerates it.
 - Auto-tuning of MariaDB, PHP and Postfix for the server's memory.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="https://luckystack.luckyman.name/img/maint-overview-light.webp">
+  <img src="https://luckystack.luckyman.name/img/maint-overview-dark.webp" alt="Maintenance panel: versions and security checks with fix buttons" width="720">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="https://luckystack.luckyman.name/img/crowdsec-light.webp">
+  <img src="https://luckystack.luckyman.name/img/crowdsec-dark.webp" alt="CrowdSec panel: who is banned, why, and a button to lift the ban" width="720">
+</picture>
+
+The screenshots are in Russian, the panels themselves follow the language of the ISPConfig user.
 
 ## Requirements
 

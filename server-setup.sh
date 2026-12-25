@@ -1427,7 +1427,9 @@ show_config_summary() {
 # Сохранить ключевые доступы в файл — чтобы не потерять при закрытии терминала
 # (сводка на экране иначе исчезает безвозвратно). Только root, chmod 600.
 _write_access_file() {
-	local f=/root/server-access.txt
+	# демо ничего не пишет: иначе на рабочем сервере затёрло бы настоящие доступы вымышленными
+	[[ "${DRY_RUN:-0}" == 1 ]] && return 0
+	local f="${1:-/root/server-access.txt}"
 	local fqdn="${SERVER_FQDN:-<server-ip>}" pport="${ISPCONFIG_PANEL_PORT:-8080}"
 	{
 		echo "============================================================"
@@ -1549,7 +1551,7 @@ run_summary() {
 	_write_access_file
 	ui_box_line "${UI_G}Доступы (файл):    ${UI_W}/root/server-access.txt${UI_NC}${UI_G} — URL/логины/где пароли (chmod 600)${UI_NC}"
 	# Кладём онбординг-гайд рядом с админом — «что делать дальше» для новичка
-	[[ -f "$SCRIPT_DIR/GETTING-STARTED.md" ]] && cp -f "$SCRIPT_DIR/GETTING-STARTED.md" /root/ 2>/dev/null || true
+	[[ "${DRY_RUN:-0}" != 1 && -f "$SCRIPT_DIR/GETTING-STARTED.md" ]] && cp -f "$SCRIPT_DIR/GETTING-STARTED.md" /root/ 2>/dev/null || true
 	[[ -f /root/GETTING-STARTED.md ]] && \
 		ui_box_line "${UI_C}Первые шаги:       ${UI_W}/root/GETTING-STARTED.md${UI_NC}${UI_C} — как завести сайт/ящик/DNS${UI_NC}"
 	ui_box_line "Лог установки:     ${UI_D}${SETUP_LOG}${UI_NC}"
@@ -1600,17 +1602,21 @@ _menu_run() {
 }
 
 main_menu() {
-	local has_progress incomplete
+	local has_progress incomplete mem disk
 	while true; do
 		has_progress=0; incomplete=0   # действие могло поменять состояние установки
 		state_has_progress && has_progress=1
 		state_is_incomplete && incomplete=1
 		clear 2>/dev/null || true
-		ui_header "LuckyStack v$VERSION"
+		ui_splash "$VERSION" 34
 
 		local os="?"; [[ -r /etc/os-release ]] && os="$(. /etc/os-release; echo "$PRETTY_NAME")"
 		ui_box_top "Сервер"
+		ui_box_line "  Имя: ${UI_W}$(hostname -f 2>/dev/null || hostname)${UI_NC}"
 		ui_box_line "  ОС: ${UI_W}${os}${UI_NC}"
+		mem="$(awk '/^MemTotal:/ { printf "%.1f", $2 / 1048576 }' /proc/meminfo 2>/dev/null)"
+		disk="$(df -Pk / 2>/dev/null | awk 'NR == 2 { printf "%d", $4 / 1048576 }')"
+		ui_box_line "  Память: ${mem:-?} ГБ, ядер: $(nproc 2>/dev/null || echo '?'), свободно на диске: ${disk:-?} ГБ"
 		[[ -f /usr/local/ispconfig/server/lib/config.inc.php ]] && \
 			ui_box_line "  ISPConfig: ${UI_G}установлен${UI_NC}"
 		if ((incomplete)); then
@@ -1773,6 +1779,7 @@ _ensure_language() {
 	# 3) неинтерактивно / --unattended — тихо русский по умолчанию
 	if [[ "${UNATTENDED:-0}" == "1" || ! -t 0 || ! -t 1 ]]; then UI_LANG="${UI_LANG:-ru}"; i18n_load "$UI_LANG"; return 0; fi
 	# 4) первый интерактивный запуск — спрашиваем
+	ui_splash "$VERSION"
 	ui_menu "Выберите язык / Choose language" 1 "Русский" "English"
 	case "${UI_MENU_CHOICE:-1}" in 2) UI_LANG=en ;; *) UI_LANG=ru ;; esac
 	i18n_load "$UI_LANG"
