@@ -352,6 +352,35 @@ _security_fix_stack_perms() {
 	fi
 }
 
+# --- Каталоги сайтов, почты и веб-журналов без просмотра для «других» ---------
+# С 0755 любой пользователь системы видит, какие там клиенты, журналы сайтов и почтовые домены. С 0711
+# сквозь каталог можно пройти, но не прочитать список: сайты, FTP, SSH и почта работают как раньше.
+# Новые установки ISPConfig 3.4 ставят 0711 сами, прежние он не меняет (Security check).
+# SEC_DIR_LISTING=y оставляет просмотр, если он нужен своим скриптам.
+_security_dir_listing() {
+	[[ "${SEC_DIR_LISTING:-n}" == "y" ]] && return 0
+	[[ "${DRY_RUN:-0}" == "1" ]] && { ui_info "${UI_D}[dry-run]${UI_NC} каталоги сайтов, почты и веб-журналов: 0711"; return 0; }
+	local r="${SEC_DIRS_ROOT:-}" d m n=0
+	for d in "$r/var/www" "$r/var/www/clients" "$r"/var/www/clients/client* "$r/var/log/ispconfig/httpd" "$r/var/vmail"; do
+		[[ -d "$d" ]] || continue
+		[[ "$d" == */clients/client* && -L "$d" ]] && continue
+		m="$(stat -Lc %a "$d")"
+		((8#$m & 4)) || continue
+		# обычные 755 делаем 711, а у необычных прав снимаем только просмотр для «других»
+		if [[ "$m" == 755 ]]; then chmod 711 "$d"; else chmod o-r "$d"; fi || continue
+		log "dir-listing: ${d} ${m} → $(stat -Lc %a "$d")"
+		n=$((n + 1))
+	done
+	if ((n)); then
+		ui_success "Каталоги сайтов, почты и веб-журналов: просмотр списка закрыт для других пользователей (${n} шт.)."
+		# отчёт для страницы «Проверка безопасности», иначе она обновится только ночью
+		local I=/usr/local/ispconfig/server
+		[[ -z "$r" && -f "$I/lib/classes/cron.d/100-monitor_file_modes.inc.php" && -f "$I/cron_debug.php" ]] \
+			&& (cd "$I" && timeout 60 php -q cron_debug.php --cronjob=100-monitor_file_modes.inc.php) >>"$SETUP_LOG" 2>&1
+	fi
+	return 0
+}
+
 # --- Аудит world-writable файлов ---------------------------------------------
 # Сканируем чувствительные пути (не весь диск — иначе медленно и шумно из-за /tmp,
 # /proc и т.п.). Режим из SEC_WORLDWRITABLE: report (по умолч.), fix, off.

@@ -35,6 +35,7 @@ Start with watch. Scanner lists also cover subnets with regular users, add them 
 - On port 443, a connection by IP or by a foreign name is dropped before the certificate, so the certificate does not reveal which sites are on the server. On Apache, instead of dropping it, the server answers 403 with its own certificate.
 - On port 80 by IP the server serves, as chosen, its start page, a redirect to its name or an empty response.
 - SSH: a custom port, no port or agent forwarding, optionally key-only login.
+- Roundcube plugins use the panel API with a separate user: it has only mail functions and can log in only from the server itself.
 - Mail and FTP accept a password only over TLS.
 
 ## PHP and sites {#php}
@@ -43,6 +44,7 @@ Start with watch. Scanner lists also cover subnets with regular users, add them 
 - Each site has its own OPcache, one site cannot read another site's code from the cache.
 - ISPConfig shell users are locked in a jail. If a user has no jail, the check in the panel says so and moves the user into a jail with a button.
 - World-writable site files are found during the check and fixed with a button, the old permissions can be brought back.
+- The common website, mail and web log folders cannot be listed: other system users do not see what is inside.
 - Once a day sites are scanned for malicious code, an email is sent when something is found.
 
 ## Kernel and services {#kernel}

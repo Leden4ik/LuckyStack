@@ -616,6 +616,9 @@ stage_ispconfig() {
 	# 8.17g) ufw: штатный firewall_plugin ISPConfig мог его выключить (ufw --force disable)
 	declare -F _ufw_ensure_enabled >/dev/null && _ufw_ensure_enabled
 
+	# 8.17h) Каталоги сайтов, почты и веб-журналов: без просмотра для других пользователей
+	declare -F _security_dir_listing >/dev/null && _security_dir_listing
+
 	# 8.18) Сбросить opcache интерфейса — иначе новые пункты меню (module.conf.php) и страницы
 	#       панелей не видны до перезапуска php-fpm (opcache отдаёт старый файл).
 	_ispc_interface_php_reload

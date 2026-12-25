@@ -241,6 +241,7 @@ run_update_mode() {
 		declare -F _security_sysctl_hardening >/dev/null && _upd_run "sysctl-харденинг"             _security_sysctl_hardening
 		declare -F _security_fail2ban_jails   >/dev/null && _upd_run "fail2ban jail'ы стека"        _security_fail2ban_jails
 		declare -F _security_fix_stack_perms  >/dev/null && _upd_run "Права конфигов стека (без записи для всех)" _security_fix_stack_perms
+		declare -F _security_dir_listing >/dev/null && _upd_run "Каталоги сайтов и почты (без просмотра для всех)" _security_dir_listing
 		declare -F _tz_php_sync >/dev/null && _upd_run "Часовой пояс PHP = пояс системы" _tz_php_sync
 		declare -F _php_security_ini >/dev/null && _upd_run "Безопасные настройки PHP (сессии, OPcache)" _php_security_ini
 		declare -F _php_drop_stray >/dev/null && _upd_run "Убрать лишнюю версию PHP, притянутую зависимостями" _php_drop_stray

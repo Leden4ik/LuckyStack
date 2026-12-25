@@ -341,6 +341,9 @@ run_ipchange_mode() {
 	((changed_bind)) && { named-checkconf >>"$SETUP_LOG" 2>&1 && rndc reconfig >>"$SETUP_LOG" 2>&1 || ui_warn "BIND не перечитал настройки, см. журнал"; }
 	((changed_rspamd)) && { systemctl reload-or-restart rspamd >>"$SETUP_LOG" 2>&1 || ui_warn "Rspamd не перезапустился, см. журнал"; }
 
+	# --- откуда Roundcube входит в remote API панели ---
+	declare -F _rc_api_ips_replace >/dev/null && _rc_api_ips_replace "$old" "$new"
+
 	# --- доверенные IP панели и CrowdSec ---
 	if declare -F _ispc_mysql >/dev/null && _ispc_mysql -N -B -e "SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='ss_trusted_ip'" 2>/dev/null | grep -q 1; then
 		local n; n="$(_ispc_mysql -N -B -e "UPDATE ss_trusted_ip SET target='${new}', applied='n', applied_at=NULL WHERE target='${old}'; SELECT ROW_COUNT();" 2>>"$SETUP_LOG" | tail -1)"

@@ -61,6 +61,7 @@
 | PANEL_FQDN_ONLY | y, n | Панель только по имени, не по IP |
 | FTP_TLS_REQUIRED | y, n | FTP только с шифрованием |
 | SEC_SERVICE_HARDEN | y, n | Ограничения systemd для nginx и MariaDB |
+| SEC_DIR_LISTING | y, n | Оставить всем пользователям системы просмотр папок сайтов и почты, по умолчанию n |
 | SEC_AUTO_UPDATES_3RD | y, n | Автообновления безопасности и из сторонних репозиториев |
 
 ## Бэкап и уведомления {#backup}

@@ -129,6 +129,7 @@ stage_rcplugins() {
 
 	# --- 6) Проверка доступа к API (необязательная, информативная) ---
 	_rc_verify_api "$soap_url"
+	_rc_api_ips_sync "$soap_url"
 
 	ui_success "Плагины ISPConfig для Roundcube установлены: ${copied[*]}"
 	ui_info "Пользователи Roundcube теперь могут менять пароль, ставить автоответчик, фильтры и пересылку."
@@ -147,15 +148,19 @@ _rc_create_remote_user() {
 	[[ -n "$hash" ]] || { ui_warn "openssl passwd недоступен — не могу создать API-пользователя."; return 1; }
 	ui_step "Создание remote API-пользователя ISPConfig: ${RC_API_USER} (только почта)"
 	# ВАЖНО: колонки ISPConfig — remote_username/remote_password/remote_functions
-	# (+ remote_access='y', remote_ips NULL = с любого IP). Имена username/password/
+	# (+ remote_access='y', remote_ips NULL = с любого IP; список адресов ставит _rc_api_ips_sync
+	# после проверки входа). Имена username/password/
 	# functions в этой таблице НЕ существуют (ERROR 1054).
-	# Идемпотентно: убираем прежнего одноимённого.
+	# Идемпотентно: убираем прежнего одноимённого. Список адресов, который задал админ, сохраняем.
+	local ips ips_sql=NULL
+	ips="$(_rc_mysql -NBe "SELECT IFNULL(remote_ips,'') FROM remote_user WHERE remote_username='${RC_API_USER}'" 2>/dev/null | tr -d ' ')"
+	[[ "$ips" =~ ^[0-9A-Za-z.:,-]+$ && "$ips" != "${RCPLUGINS_API_IPS:-}" ]] && ips_sql="'${ips}'"
 	_rc_mysql -e "DELETE FROM remote_user WHERE remote_username='${RC_API_USER}';" >>"$SETUP_LOG" 2>&1 || true
 	# Экранируем хеш для SQL (содержит '$' и '/', но не кавычки).
 	local h_esc="${hash//\'/\'\'}"
 	if _rc_mysql -e "INSERT INTO remote_user \
-		(sys_userid,sys_groupid,sys_perm_user,sys_perm_group,sys_perm_other,remote_username,remote_password,remote_access,remote_functions) \
-		VALUES (1,1,'riud','riud','','${RC_API_USER}','${h_esc}','y','${RCPLUGINS_FUNCTIONS}');" >>"$SETUP_LOG" 2>&1; then
+		(sys_userid,sys_groupid,sys_perm_user,sys_perm_group,sys_perm_other,remote_username,remote_password,remote_access,remote_ips,remote_functions) \
+		VALUES (1,1,'riud','riud','','${RC_API_USER}','${h_esc}','y',${ips_sql},'${RCPLUGINS_FUNCTIONS}');" >>"$SETUP_LOG" 2>&1; then
 		# Сохраняем для справки/повторов
 		declare -F config_set >/dev/null && { config_set RCPLUGINS_API_USER "$RC_API_USER"; config_set RCPLUGINS_API_PW "$RC_API_PW"; }
 		ui_success "remote API-пользователь создан (права: только почтовые функции)."
@@ -223,7 +228,69 @@ _rc_fix_plugin_perms() {
 		_rc_mysql -e "UPDATE remote_user SET remote_functions='${RCPLUGINS_FUNCTIONS}' WHERE remote_username='${apiu}'" >>"$SETUP_LOG" 2>&1 \
 			&& ui_success "Remote API-пользователь ${apiu}: права по набору ISPConfig «Roundcube plugins functions» (раньше не было ни одного)."
 	fi
+	_rc_api_ips_sync "$url"
 	return 0
+}
+
+# --- Откуда можно входить API-пользователю -----------------------------------
+# Roundcube обращается к API с этого же сервера: через 127.0.0.1 или через имя сервера, тогда
+# источником будет его собственный адрес. Через запятую без пробелов, как в форме ISPConfig.
+_rc_api_ips() {
+	local fqdn="${SERVER_FQDN:-$(hostname -f 2>/dev/null)}"
+	{
+		printf '%s\n' 127.0.0.1 ::1
+		[[ -n "$fqdn" ]] && getent ahosts "$fqdn" 2>/dev/null | awk '{print $1}'
+		# мосты docker и виртуальные сети не нужны: запросы с них не приходят
+		ip -o addr show scope global 2>/dev/null | awk '$2 !~ /^(docker|br-|veth|virbr)/ && !/temporary/ {sub(/\/.*/, "", $4); print $4}'
+	} | grep -E '^[0-9A-Fa-f.:]+$' | awk '!seen[$0]++' | paste -sd, -
+}
+
+_rc_api_ips_set() {   # пользователь, список (пусто = с любого адреса)
+	_rc_mysql -e "UPDATE remote_user SET remote_ips='${2}' WHERE remote_username='${1}'" >>"$SETUP_LOG" 2>&1
+}
+
+# Ограничить вход адресами сервера. Свой список админа не трогаем: меняем только пустой или тот,
+# что ставили сами (RCPLUGINS_API_IPS). Если после ограничения вход не проходит (например, NAT
+# подменяет адрес), возвращаем как было: рабочая веб-почта важнее.
+_rc_api_ips_sync() {
+	[[ "${DRY_RUN:-0}" == "1" ]] && return 0
+	local url="$1" user="${RC_API_USER:-${RCPLUGINS_API_USER:-roundcube}}" ours="${RCPLUGINS_API_IPS:-}" cur want
+	local RC_API_USER="$user" RC_API_PW="${RC_API_PW:-${RCPLUGINS_API_PW:-}}"
+	cur="$(_rc_mysql -NBe "SELECT CONCAT('=', IFNULL(remote_ips,'')) FROM remote_user WHERE remote_username='${user}'" 2>/dev/null | tr -d ' ')"
+	[[ -n "$cur" ]] || return 0
+	cur="${cur#=}"
+	want="$(_rc_api_ips)"
+	[[ "$cur" == "$want" ]] && { [[ "$ours" == "$want" ]] || config_set RCPLUGINS_API_IPS "$want"; return 0; }
+	if [[ "$cur" != "$ours" ]]; then
+		if [[ -n "$cur" ]]; then ui_info "Remote API-пользователь ${user}: список адресов задан вручную, оставлен."
+		else ui_info "Remote API-пользователь ${user}: ограничение по адресам снято вручную, оставлено так."; fi
+		return 0
+	fi
+	# пустой список пропускает всех, поэтому сначала убеждаемся, что вход вообще работает
+	if [[ -z "$cur" && "$(_rc_soap_login_test "$url")" != "OK" ]]; then
+		ui_warn "Remote API-пользователь ${user}: вход не проверить, ограничение по адресам не поставлено."
+		return 0
+	fi
+	_rc_api_ips_set "$user" "$want" || { ui_warn "Remote API-пользователь ${user}: список адресов не записан, подробности в журнале."; return 0; }
+	if [[ "$(_rc_soap_login_test "$url")" != "OK" ]]; then
+		_rc_api_ips_set "$user" "$cur"
+		ui_warn "Remote API-пользователь ${user}: с ограничением по адресам вход не прошёл, вернул как было."
+		return 0
+	fi
+	config_set RCPLUGINS_API_IPS "$want"
+	ui_success "Remote API-пользователь ${user}: вход только с этого сервера (${want})."
+}
+
+# Смена IP сервера: точная замена адреса в списке, и в нашем, и в заданном вручную.
+_rc_api_ips_replace() {
+	local old="$1" new="$2" user="${RCPLUGINS_API_USER:-roundcube}" cur out
+	cur="$(_rc_mysql -NBe "SELECT IFNULL(remote_ips,'') FROM remote_user WHERE remote_username='${user}'" 2>/dev/null | tr -d ' ')"
+	[[ ",${cur}," == *",${old},"* ]] || return 0
+	out="$(tr ',' '\n' <<<"$cur" | awk -v o="$old" -v n="$new" '$0 == o {$0 = n} NF && !seen[$0]++' | paste -sd, -)"
+	_rc_api_ips_set "$user" "$out" || return 1
+	# в setup.conf адрес уже заменён; без повторов, иначе свой список примем за заданный вручную
+	[[ "$(tr ',' '\n' <<<"${RCPLUGINS_API_IPS:-}" | awk 'NF && !seen[$0]++' | paste -sd, -)" == "$out" ]] && config_set RCPLUGINS_API_IPS "$out"
+	ui_success "Remote API-пользователь ${user}: ${old} → ${new}"
 }
 
 # Адрес remote API панели для плагинов. Если панель отвечает только по FQDN
