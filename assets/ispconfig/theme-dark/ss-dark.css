@@ -171,7 +171,8 @@ html.ss-dark .datepicker table tr td.active { background:#cc151c !important; col
 /* поповеры / тултипы / уведомление о датологе */
 html.ss-dark .popover { background:#2b2d31 !important; border-color:#3a3d42 !important; color:#d7d9dc !important; }
 html.ss-dark .popover-title { background:#303338 !important; color:#e6e8ea !important; }
-html.ss-dark .notification { background:#303338 !important; color:#e6e8ea !important; }
+html.ss-dark .notification-control { color:#c7cacf !important; }
+html.ss-dark .notification:not(.dropdown) { background:#303338 !important; color:#e6e8ea !important; }
 
 /* плашки-подсказки/таблица-обёртка/границы по месту */
 html.ss-dark .panel-body, html.ss-dark .tab-pane > .panel { background:#2b2d31 !important; }
@@ -229,6 +230,9 @@ html.ss-dark .pushy a:hover, html.ss-dark .pushy a.active { background:#34373c !
 /* дашборд: чарты метрик — у canvas inline background:white; делаем прозрачным (тёмная панель
    сзади). Цвета осей/сетки Chart.js задаются в JS дашлета (см. правку metrics.htm). */
 html.ss-dark canvas { background-color:transparent !important; }
+/* тема classic в ISPConfig 3.4: metrics.htm общий с новой темой и не правится, подписи там
+   чёрные на белом. Переворачиваем яркость целиком, белый фон становится цветом панели. */
+html.ss-dark canvas[style*="background-color: white"] { background-color:#fff !important; filter:invert(.83) hue-rotate(180deg); }
 
 /* нативные <select>: системная стрелка рисуется светлой («светлая полоска справа») — гасим
    нативный вид и рисуем свой светлый шеврон (SVG data-uri). */

@@ -1,0 +1,39 @@
+<div class='page-header'>
+	<h1><tmpl_var name="page_head_txt"></h1>
+</div>
+<p style="max-width:900px"><tmpl_var name="page_desc_txt"></p>
+
+<tmpl_loop name="checks">
+	<tmpl_if name="ok"><tmpl_else>
+		<div style="max-width:900px;margin:0 0 22px">
+			<h3>{tmpl_var name='title'}</h3>
+			<div class="alert alert-warning" style="margin-bottom:8px">
+				{tmpl_var name='affected_txt'}
+				<ul style="margin-bottom:0">
+					<tmpl_loop name="items">
+						<li style="overflow-wrap:anywhere">{tmpl_var name='name' escape='html'}</li>
+					</tmpl_loop>
+				</ul>
+			</div>
+			<p style="overflow-wrap:anywhere">{tmpl_var name='description'} <tmpl_if name="daily">{tmpl_var name='daily_check_txt'}</tmpl_if></p>
+		</div>
+	</tmpl_if>
+</tmpl_loop>
+
+<h3>{tmpl_var name='ok_txt'}</h3>
+<div style="max-width:900px">
+<tmpl_loop name="checks">
+	<tmpl_if name="ok">
+		<details style="padding:6px 0">
+			<summary style="cursor:pointer;display:list-item"><span class="text-success">&#10003;</span> {tmpl_var name='title'}</summary>
+			<p style="margin:6px 0 6px 18px;overflow-wrap:anywhere">{tmpl_var name='description'}</p>
+		</details>
+	</tmpl_if>
+</tmpl_loop>
+</div>
+
+<div class="clear">
+	<div class="right">
+		<button class="btn btn-default formbutton-default" type="button" data-load-content="tools/security_check.php">{tmpl_var name='reload_txt'}</button>
+	</div>
+</div>

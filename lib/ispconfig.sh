@@ -566,6 +566,9 @@ stage_ispconfig() {
 	# 8.9.1) Ключи Let's Encrypt P-384: старые сборки просят ec-256, а acme.sh его больше не берёт
 	_ispconfig_le_p384
 
+	# 8.9.2) Русский перевод ISPConfig и цвет в журналах
+	_ispconfig_deploy_ui_ru_logs
+
 	# 8.10) Панель Fail2ban — список банов/разбан + статус джейлов
 	_ispconfig_deploy_fail2ban_panel
 
@@ -1164,6 +1167,7 @@ _ispconfig_deploy_panel_common() {
 		ui_warn "php -l ss_panel.inc.php не прошёл."; return 1
 	fi
 	install -o ispconfig -g ispconfig -m 644 "$src" "$dst" 2>>"$SETUP_LOG" || return 1
+	install -o ispconfig -g ispconfig -m 644 "${src%/*}/ss_log.inc.php" "${dst%/*}/ss_log.inc.php" 2>>"$SETUP_LOG" || return 1
 	_ispc_mysql <<'SQL' >>"$SETUP_LOG" 2>&1 || true
 CREATE TABLE IF NOT EXISTS ss_panel_audit (
   id int(11) unsigned NOT NULL auto_increment,
@@ -2537,6 +2541,61 @@ _ispconfig_le_p384() {
 	ui_success "Let's Encrypt: новые сертификаты сайтов выпускаются с ключом ec-384 (ec-256 acme.sh больше не принимает)."
 }
 
+# Заменить файл ISPConfig новой версией ($1.new), если она проходит php -l.
+_ispc_put_php() {
+	if ! php -l "$1.new" >>"$SETUP_LOG" 2>&1; then rm -f "$1.new"; return 1; fi
+	mv_keep "$1.new" "$1"
+}
+
+# Русский перевод ISPConfig (недостающие строки и ошибки штатного), цвет в журналах раздела «Монитор»
+# и страница «Проверка безопасности», где сначала показано то, что требует внимания.
+# Обновление ISPConfig затирает эти файлы, поэтому функция вызывается и из --update.
+_ispconfig_deploy_ui_ru_logs() {
+	local I="${ISPC_IFACE:-/usr/local/ispconfig/interface}" A="${ASSETS_DIR:-$SCRIPT_DIR/assets}/ispconfig" out f
+	[[ -d "$I/lib/lang" ]] || return 0
+	[[ "${DRY_RUN:-0}" == "1" ]] && { ui_info "${UI_D}[dry-run]${UI_NC} ISPConfig: русский перевод, цвет в журналах"; return 0; }
+	command -v php >/dev/null 2>&1 || return 0
+	ui_step "ISPConfig: русский перевод и журналы"
+
+	if out="$(php "$A/lang-ru/apply.php" "$I" 2>>"$SETUP_LOG")"; then
+		ui_success "Русский перевод дополнен: строк ${out%% *}."
+	else
+		ui_warn "Русский перевод ISPConfig не дополнен, подробности в журнале установки."
+	fi
+
+	if [[ -f "$A/common/ss_log.inc.php" ]] && php -l "$A/common/ss_log.inc.php" >/dev/null 2>&1; then
+		install -m 644 "$A/common/ss_log.inc.php" "$I/lib/ss_log.inc.php" 2>>"$SETUP_LOG" || return 1
+		chown ispconfig:ispconfig "$I/lib/ss_log.inc.php" 2>/dev/null
+		f="$I/web/monitor/show_log.php"
+		if [[ -f "$f" ]] && ! grep -q ss_log_html "$f" && grep -qF '$app->tpl->setVar("log_data", $logDataHtml);' "$f"; then
+			awk 'index($0, "$app->tpl->setVar(\"log_data\", $logDataHtml);") {
+					print "\tif(is_file(ISPC_LIB_PATH.\"/ss_log.inc.php\")) { require_once ISPC_LIB_PATH.\"/ss_log.inc.php\"; $logDataHtml = ss_log_html($data); }"
+				} { print }' "$f" >"$f.new"
+			_ispc_put_php "$f" || ui_warn "Журналы в «Мониторе» остались без цвета: файл show_log.php не изменён."
+		fi
+		f="$I/lib/classes/tools_monitor.inc.php"
+		if [[ -f "$f" ]] && ! grep -q ss_log_html "$f"; then
+			# журналы fail2ban, MongoDB и RKHunter
+			sed -E '/^function|^class/!s/^(\s*)\$html \.= nl2br\(htmlspecialchars\((\$data(\[.output.\])?)\)\);/\1if(is_file(ISPC_LIB_PATH."\/ss_log.inc.php")) { require_once ISPC_LIB_PATH."\/ss_log.inc.php"; $html .= ss_log_html(\2); } else $html .= nl2br(htmlspecialchars(\2));/' "$f" >"$f.new"
+			_ispc_put_php "$f" || ui_warn "Журнал fail2ban в «Мониторе» остался без цвета."
+		fi
+	fi
+
+	# Свою страницу ставим, только если в штатной те же переменные: иначе ISPConfig её переделал.
+	f="$I/web/tools/templates/security_check.htm"
+	if [[ -f "$f" && -f "$A/lang-ru/security_check.htm" ]] && ! cmp -s "$A/lang-ru/security_check.htm" "$f"; then
+		if [[ "$(_ispc_tpl_vars "$f")" == "$(_ispc_tpl_vars "$A/lang-ru/security_check.htm")" ]]; then
+			cp "$A/lang-ru/security_check.htm" "$f.new" && mv_keep "$f.new" "$f"
+		else
+			ui_info "Страница «Проверка безопасности» в этой версии ISPConfig другая, оставлена штатная."
+		fi
+	fi
+	return 0
+}
+
+# Имена переменных шаблона ISPConfig, по одному в строке.
+_ispc_tpl_vars() { grep -oE "name=[\"'][a-z_]+[\"']" "$1" | tr -d "\"'" | sort -u; }
+
 # В панели новый дизайн ISPConfig 3.4 (он же в свежей nightly)? У него свои светлый и тёмный режимы.
 _ispc_theme_has_dark() { grep -q 'data-nz-theme' "$1/templates/main.tpl.htm" 2>/dev/null; }
 
@@ -2557,26 +2616,35 @@ _ispc_theme_dark_remove() {
 # ставит ss-dark.css/ss-dark.js в тему default и патчит main.tpl.htm (ссылка на css/js в
 # <head> + кнопка-тумблер рядом с logout). Выбор хранится в localStorage браузера, стартовое
 # значение — по prefers-color-scheme. Файлы темы затираются обновлением ISPConfig → идемпотентно
-# переналивается здесь (install + --update). На всех пользователей. Только для прежнего дизайна:
-# в новом (ISPConfig 3.4 и свежая nightly) тёмный режим родной, туда ничего не встраиваем.
+# переналивается здесь (install + --update). На всех пользователей. В ISPConfig 3.4 тем две: в новой
+# (default) тёмный режим родной, туда ничего не встраиваем, а в прежней (classic, её выбирают в
+# Tools → User Settings) его нет, поэтому тумблер ставится туда.
 _ispconfig_deploy_theme_dark() {
 	[[ "${ISPC_DARK_THEME:-y}" == "y" ]] || return 0
-	[[ -f /usr/local/ispconfig/server/lib/config.inc.php ]] || return 0
+	local web="${ISPC_WEB:-/usr/local/ispconfig/interface/web}" native=0
+	[[ -f "$web/themes/default/templates/main.tpl.htm" ]] || return 0
 	[[ "${DRY_RUN:-0}" == "1" ]] && { ui_info "${UI_D}[dry-run]${UI_NC} тёмная тема ISPConfig: ss-dark.css/js + тумблер в main.tpl.htm"; return 0; }
 	local adir="${ASSETS_DIR:-$SCRIPT_DIR/assets}/ispconfig/theme-dark"
 	[[ -f "$adir/ss-dark.css" && -f "$adir/ss-dark.js" ]] || { ui_warn "Asset'ы тёмной темы не найдены — пропуск."; return 0; }
-	local th=/usr/local/ispconfig/interface/web/themes/default
-	local mh=/usr/local/ispconfig/interface/web/dashboard/dashlets/templates/metrics.htm
+	local th="$web/themes/default" mh="$web/dashboard/dashlets/templates/metrics.htm"
 	[[ -d "$th/assets/stylesheets" && -f "$th/templates/main.tpl.htm" ]] || return 0
-	if _ispc_theme_has_dark "$th"; then _ispc_theme_dark_remove "$th" "$mh"; return 0; fi
+	if _ispc_theme_has_dark "$th"; then
+		_ispc_theme_dark_remove "$th" "$mh"
+		th="$web/themes/classic" native=1
+		[[ -f "$th/templates/main.tpl.htm" ]] || return 0
+		mkdir -p "$th/assets/stylesheets"
+		chown ispconfig:ispconfig "$th/assets" "$th/assets/stylesheets" 2>/dev/null
+	fi
 
 	ui_step "Тёмная тема ISPConfig (тумблер в шапке)"
+	((native)) && ui_info "В новой теме тёмный режим родной, тумблер ставится в тему classic."
 	install -o ispconfig -g ispconfig -m 644 "$adir/ss-dark.css" "$th/assets/stylesheets/ss-dark.css"
 	install -o ispconfig -g ispconfig -m 644 "$adir/ss-dark.js"  "$th/assets/stylesheets/ss-dark.js"
 
 	# дашборд: чарты метрик — у canvas inline background:white + тёмные оси Chart.js (через JS).
 	# Делаем canvas прозрачным и оси/сетку «тёмными» по классу ss-dark. Идемпотентно.
-	if [[ -f "$mh" ]] && ! grep -q 'ss-dark' "$mh"; then
+	# Дашборд у обеих тем 3.4 общий, его там не трогаем.
+	if ((!native)) && [[ -f "$mh" ]] && ! grep -q 'ss-dark' "$mh"; then
 		cp -a "$mh" "$mh.ssbak"
 		sed -i -e 's/background-color: white;/background-color: transparent;/g' \
 			-e 's|beginAtZero: true // Start y-axis at zero|beginAtZero: true, ticks:{color:(document.documentElement.classList.contains("ss-dark")?"#c7cacf":"#666")}, grid:{color:(document.documentElement.classList.contains("ss-dark")?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.1)")}|' "$mh"
@@ -2584,11 +2652,16 @@ _ispconfig_deploy_theme_dark() {
 	fi
 
 	local mt="$th/templates/main.tpl.htm"
-	if grep -q 'ss-theme-toggle' "$mt"; then ui_info "Тумблер тёмной темы уже встроен."; return 0; fi
+	if grep -q 'ss-theme-toggle' "$mt"; then
+		# новая версия css у браузеров из кэша не возьмётся, пока не сменится номер
+		sed -i 's/ss-dark\.css?v=[0-9]*/ss-dark.css?v=8/' "$mt"
+		ui_info "Тумблер тёмной темы уже встроен."
+		return 0
+	fi
 	cp -a "$mt" "$mt.ssbak"
 	awk '
 		/<\/head>/ && !c {
-			print "  <link rel=\x27stylesheet\x27 href=\x27themes/<tmpl_var name=\x27current_theme\x27>/assets/stylesheets/ss-dark.css?v=7\x27 />";
+			print "  <link rel=\x27stylesheet\x27 href=\x27themes/<tmpl_var name=\x27current_theme\x27>/assets/stylesheets/ss-dark.css?v=8\x27 />";
 			print "  <script src=\x27themes/<tmpl_var name=\x27current_theme\x27>/assets/stylesheets/ss-dark.js\x27></script>";
 			print; c=1; next }
 		/id=.logout-button./ && !b {

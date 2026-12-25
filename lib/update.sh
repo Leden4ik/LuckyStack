@@ -340,6 +340,9 @@ run_update_mode() {
 		if declare -F _ispconfig_deploy_theme_dark >/dev/null && [[ -f /usr/local/ispconfig/server/lib/config.inc.php ]]; then
 			_upd_run "Тёмная тема панели (тумблер)" _ispconfig_deploy_theme_dark
 		fi
+		if declare -F _ispconfig_deploy_ui_ru_logs >/dev/null && [[ -f /usr/local/ispconfig/server/lib/config.inc.php ]]; then
+			_upd_run "ISPConfig: русский перевод и цвет в журналах" _ispconfig_deploy_ui_ru_logs
+		fi
 		# 3.2.3.1) Ключи Let's Encrypt P-384 (файл ISPConfig затирается его обновлением)
 		if declare -F _ispconfig_le_p384 >/dev/null && [[ -f /usr/local/ispconfig/server/lib/config.inc.php ]]; then
 			_upd_run "Let's Encrypt: ключи сайтов ec-384" _ispconfig_le_p384

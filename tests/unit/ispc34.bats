@@ -73,3 +73,66 @@ renew_at() { printf "Le_Domain='example.com'\nLe_NextRenewTimeStr='x'\nLe_NextRe
 	LANG_DIR="${REPO}/lang"; i18n_load en
 	[ "$(t 'LE a.ru: не продлевается уже 26 дн., истекает через 4 дн. Причина: /var/log/ispconfig/acme.log')" = "LE a.ru: renewal has been failing for 26 days, expires in 4 days. Reason: /var/log/ispconfig/acme.log" ]
 }
+
+@test "ISPConfig 3.4: тумблер встаёт в classic, новая тема и дашборд не тронуты" {
+	export ISPC_WEB="$T/web" ASSETS_DIR="$REPO/assets"
+	D="$ISPC_WEB/themes/default"; K="$ISPC_WEB/themes/classic/templates/main.tpl.htm"
+	M="$ISPC_WEB/dashboard/dashlets/templates/metrics.htm"
+	mkdir -p "$D/templates" "$D/assets/stylesheets" "${K%/*}" "${M%/*}"
+	install() { cp "${@: -2:1}" "${@: -1}"; }; chown() { :; }
+	echo "data-nz-theme id='logout-button'" >"$D/templates/main.tpl.htm"
+	echo "background-color: white;" >"$M"
+	printf '%s\n' "</head>" "<button id='logout-button'></button>" "</html>" >"$K"
+	_ispconfig_deploy_theme_dark
+	[ "$(cat "$D/templates/main.tpl.htm")" = "data-nz-theme id='logout-button'" ]
+	[ "$(cat "$M")" = "background-color: white;" ]
+	[ "$(grep -c 'ss-theme-toggle' "$K")" = 1 ]
+	[ -s "$ISPC_WEB/themes/classic/assets/stylesheets/ss-dark.css" ]
+	cp "$K" "$T/once"
+	_ispconfig_deploy_theme_dark
+	cmp "$K" "$T/once"
+}
+
+# Нужен настоящий php, в setup он подменён заглушкой.
+real_php() { unset -f php; command -v php >/dev/null 2>&1 || skip "нет php"; }
+
+@test "русский перевод: недостающее дописано, готовое не тронуто, повтор ничего не меняет" {
+	real_php
+	I="$T/iface"; mkdir -p "$I/lib/lang" "$I/web/tools/lib/lang"
+	printf '%s\n' '<?php' "\$wb['a'] = 'Security check';" "\$wb['b'] = 'Delete';" "\$wb['c'] = 'Thursday';" "\$wb['d'] = 'Page';" '?>' >"$I/web/tools/lib/lang/en.lng"
+	printf '%s\n' '<?php' "\$wb['b'] = 'Стереть';" "\$wb['c'] = 'Черверг';" "\$wb['d'] = 'Страница';" '?>' >"$I/web/tools/lib/lang/ru.lng"
+	cp "$I/web/tools/lib/lang/en.lng" "$I/lib/lang/en.lng"; cp "$I/web/tools/lib/lang/ru.lng" "$I/lib/lang/ru.lng"
+	# своя страница: та же короткая строка там значит другое
+	printf '%s\n' '<?php' "\$wb['x'] = 'Block';" '?>' >"$I/web/tools/lib/lang/en_antiscan.lng"
+	printf '%s\n' '<?php' "\$wb['x'] = 'Блокировать';" '?>' >"$I/web/tools/lib/lang/ru_antiscan.lng"
+	php "$REPO/assets/ispconfig/lang-ru/apply.php" "$I"
+	[ "$(wc -l <"$I/web/tools/lib/lang/ru_antiscan.lng")" -eq 3 ]
+	f="$I/web/tools/lib/lang/ru.lng"
+	[ "$(php -r 'include $argv[1]; echo implode("|", array($wb["a"], $wb["b"], $wb["c"], $wb["d"]));' "$f")" = "Проверка безопасности|Стереть|Четверг|Страница" ]
+	a="$(cksum <"$f")"
+	php "$REPO/assets/ispconfig/lang-ru/apply.php" "$I"
+	[ "$a" = "$(cksum <"$f")" ]
+	[ "$(grep -c 'LuckyStack: перевод, начало' "$f")" = 1 ]
+}
+
+@test "журнал: текст экранируется, ошибки и фон различаются" {
+	real_php
+	out="$(php -r 'require $argv[1]; echo ss_log_html("2026-12-25T15:55:03+03:00 host postfix/smtp[2]: to=<u@example.com>, status=bounced <script>\n0 errors\n2026-12-25T15:55:04+03:00 host dovecot: imap-login: Disconnected (no auth attempts in 0 secs): error x");' "$REPO/assets/ispconfig/common/ss_log.inc.php")"
+	[[ "$out" != *"<script>"* ]]
+	[ "$(grep -o 'sl-l sl-err' <<<"$out" | wc -l)" -eq 1 ]
+	[ "$(grep -o 'sl-l sl-dim' <<<"$out" | wc -l)" -eq 1 ]
+	[[ "$out" == *"15:55:03"* && "$out" == *"25.12.2026"* ]]
+}
+
+@test "show_log.php правится один раз, без нужной строки остаётся прежним" {
+	real_php
+	export ISPC_IFACE="$T/iface2" ASSETS_DIR="$REPO/assets"
+	mkdir -p "$ISPC_IFACE/lib/lang" "$ISPC_IFACE/web/monitor"
+	mv_keep() { mv -f "$1" "$2"; }
+	printf '%s\n' '<?php' '$logDataHtml = "";' '$app->tpl->setVar("log_data", $logDataHtml);' >"$ISPC_IFACE/web/monitor/show_log.php"
+	_ispconfig_deploy_ui_ru_logs; _ispconfig_deploy_ui_ru_logs
+	[ "$(grep -c ss_log_html "$ISPC_IFACE/web/monitor/show_log.php")" = 1 ]
+	echo '<?php // другая версия' >"$ISPC_IFACE/web/monitor/show_log.php"
+	_ispconfig_deploy_ui_ru_logs
+	[ "$(cat "$ISPC_IFACE/web/monitor/show_log.php")" = '<?php // другая версия' ]
+}

@@ -1366,8 +1366,9 @@ mariadb/postfix/dovecot (systemd-override + `limits.conf`), журналируе
   заменяется на `ec-384`, потому что acme.sh с декабря 2026 не выпускает новые сертификаты с ec-256 без
   `--force`. В ISPConfig 3.4 и свежей nightly это уже так, функция ничего не делает.
 - **Тёмная тема панели — тумблер** (`ISPC_DARK_THEME=y`, по умолч. y, `_ispconfig_deploy_theme_dark`).
-  Только для прежнего дизайна: в новом (ISPConfig 3.4 и свежая nightly, признак `data-nz-theme` в
-  `main.tpl.htm`) тёмный режим родной, наша тема не ставится и убирается, если уже была. В прежнем:
+  В новом дизайне (ISPConfig 3.4 и свежая nightly, признак `data-nz-theme` в `main.tpl.htm` темы default)
+  тёмный режим родной: из default наша тема убирается, а ставится в `themes/classic`. Там дашборд общий с
+  новой темой, `metrics.htm` не правится, графики перекрашивает css-фильтр. В прежнем дизайне:
   кнопка-переключатель (иконка `fa-adjust`) рядом с «Выход» в шапке. Реализация «CSS + класс»: `ss-dark.js`
   ставит класс `ss-dark` на `<html>` (выбор в `localStorage`; стартовое значение — по
   `prefers-color-scheme`), `ss-dark.css` переопределяет цвета поверх штатной темы (Bootstrap 3 + ISPConfig:
@@ -1376,6 +1377,14 @@ mariadb/postfix/dovecot (systemd-override + `limits.conf`), журналируе
   На всех пользователей; кастомные страницы (firewall-модуль, заморозка) на Bootstrap-классах красятся
   автоматически. `main.tpl.htm` затирается обновлением ISPConfig → переналивается при `install`/`--update`
   (идемпотентно по маркеру `ss-theme-toggle`). Палитру правят в `ss-dark.css`.
+- **Русский перевод и журналы** (`_ispconfig_deploy_ui_ru_logs`, при установке и `--update`).
+  `assets/ispconfig/lang-ru/apply.php` дописывает в `ru_*.lng` блок между метками «LuckyStack: перевод»:
+  берёт из `ru.php` перевод для строк, которых в файле нет или которые остались английскими, и
+  исправления старых (разделы `fix` и `sub`). Готовый перевод самого ISPConfig не перекрывается, страницы LuckyStack (`LS_OWN`) не трогаются, повторный
+  запуск собирает блок заново. Надписи вкладок и меню, которых нет ни в одном языковом файле, лежат в `keys`.
+  Журналы раскрашивает `ss_log_html()` из `interface/lib/ss_log.inc.php`: в `monitor/show_log.php` и
+  `tools_monitor.inc.php` добавляется её вызов (с `php -l`, при неудаче файл остаётся прежним).
+  Шаблон `tools/templates/security_check.htm` заменяется нашим, только если набор переменных в нём тот же.
 - **Порт Apps-vhost** (`ISPCONFIG_APPS_PORT`, по умолч. 8081): порт apps-домена ISPConfig
   (webmail/phpMyAdmin через `apps.<домен>`), задаётся в мастере рядом с портом панели.
   ISPConfig хранит его в `server.config` (`apps_vhost_port`); `_ispconfig_set_apps_port` после

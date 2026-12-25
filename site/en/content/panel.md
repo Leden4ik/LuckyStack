@@ -8,7 +8,9 @@ Everything LuckyStack adds to ISPConfig is collected in one menu group: System â
 
 ISPConfig 3.4 has a new panel design: the main menu is on the left, search is at the top and opens with Ctrl+K, a button in the header switches between light and dark. The LuckyStack pages use its colors and change along with it.
 
-Earlier ISPConfig versions had no dark mode, so LuckyStack added its own switch. On an update to 3.4 it is removed automatically and the native one stays.
+Earlier ISPConfig versions had no dark mode, so LuckyStack added its own switch. In the new 3.4 design it is removed automatically and the native one stays.
+
+The old look is still there: Tools â€º User Settings, the classic theme. Each user picks it separately, and the LuckyStack pages work in it too. Classic has no native dark mode, so LuckyStack adds its own switch to the header.
 
 ## Menu items {#items}
 

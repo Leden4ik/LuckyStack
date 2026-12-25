@@ -12,6 +12,7 @@
 require_once '../../lib/config.inc.php';
 require_once '../../lib/app.inc.php';
 require_once '../../lib/ss_panel.inc.php';
+require_once '../../lib/ss_log.inc.php';
 $app->auth->check_module_permissions('admin');
 if(!$app->auth->is_admin()) die('Allowed for administrators only.');
 $app->uses('functions');
@@ -22,6 +23,8 @@ $_ld = __DIR__.'/lib/lang/';
 $_ul = isset($_SESSION['s']['language']) ? preg_replace('/[^a-z]/', '', $_SESSION['s']['language']) : 'en';
 if($_ul && $_ul !== 'en' && file_exists($_ld.$_ul.'_ss_maint.lng')) @include $_ld.$_ul.'_ss_maint.lng';
 function _mL($k) { global $wb; return isset($wb[$k]) ? $wb[$k] : $k; }
+// название панели, действия или состояния; неизвестное показывается как есть
+$au = function($k, $def) { $t = _mL('au_'.$k.'_txt'); return ($t === 'au_'.$k.'_txt' || $t === '') ? $def : $t; };
 $h = function($s) { global $app; return $app->functions->htmlentities((string)$s); };
 
 // Списки дублируют ss-maint-sync.php: здесь для показа, проверка обязательная там.
@@ -207,6 +210,7 @@ if($tab === 'overview') {
 		foreach($checks as $c) echo '<tr><td style="width:24px">'.$icon[$c[0]].'</td><td>'.$h($c[1]).$fix($c[0], $c[1]).'</td></tr>';
 		echo '</tbody></table>';
 	}
+	if(is_file(ISPC_WEB_PATH.'/tools/security_check.php')) echo '<p class="help-block">'.$h(_mL('ispc_check_txt')).' <a href="#" class="ss-mt-nav" data-u="tools/security_check.php">'.$h(_mL('ispc_check_link_txt')).'</a></p>';
 
 	$hc = $J('health');
 	// Исправления безопасности и репутация почты: все строки, вместе с «в порядке»
@@ -271,11 +275,11 @@ if($tab === 'update') {
 	$last = $app->db->queryOneRecord("SELECT id, status, result, log, started, processed FROM ss_maint_job WHERE action IN ('update','rollback') ORDER BY id DESC LIMIT 1");
 	if(is_array($last) && !empty($last)) {
 		$cl = ($last['status'] === 'done') ? 'text-success' : (($last['status'] === 'error') ? 'text-danger' : 'text-warning');
-		echo '<h3>'.$h(_mL('log_head_txt')).' #'.(int)$last['id'].' <small class="'.$cl.'">'.$h($last['status']).'</small></h3>';
+		echo '<h3>'.$h(_mL('log_head_txt')).' #'.(int)$last['id'].' <small class="'.$cl.'">'.$h($au('s_'.$last['status'], $last['status'])).'</small></h3>';
 		if($last['result']) echo '<p class="'.$cl.'">'.$h($last['result']).'</p>';
 		if($last['log']) {
 			$lines = explode("\n", (string)$last['log']);
-			echo '<pre style="max-height:420px;overflow:auto;white-space:pre-wrap">'.$h(implode("\n", array_slice($lines, -250))).'</pre>';
+			echo '<div style="max-height:420px;overflow:auto">'.ss_log_html(implode("\n", array_slice($lines, -250))).'</div>';
 			echo '<p class="help-block">'.$h(_mL('log_full_txt')).' <code>/var/log/luckystack/panel/job-'.(int)$last['id'].'.log</code></p>';
 		}
 	}
@@ -285,7 +289,7 @@ if($tab === 'update') {
 		echo '<h3>'.$h(_mL('history_head_txt')).'</h3><table class="table table-auto" style="max-width:820px"><thead class="dark"><tr><th>'.$h(_mL('col_action_txt')).'</th><th>'.$h(_mL('col_status_txt')).'</th><th>'.$h(_mL('col_when_txt')).'</th></tr></thead><tbody>';
 		foreach($jobs as $j) {
 			$c = ($j['status'] === 'done') ? 'text-success' : (($j['status'] === 'error') ? 'text-danger' : 'text-warning');
-			echo '<tr><td>'.$h($j['action']).'</td><td class="'.$c.'"><b>'.$h($j['status']).'</b>'.($j['result'] ? ' <span class="help-block" style="display:inline">'.$h($j['result']).'</span>' : '').'</td><td>'.$h($j['processed'] ?: $j['created']).'</td></tr>';
+			echo '<tr><td>'.$h($au('a_'.$j['action'], $j['action'])).'</td><td class="'.$c.'"><b>'.$h($au('s_'.$j['status'], $j['status'])).'</b>'.($j['result'] ? ' <span class="help-block" style="display:inline">'.$h($j['result']).'</span>' : '').'</td><td>'.$h($j['processed'] ?: $j['created']).'</td></tr>';
 		}
 		echo '</tbody></table>';
 	}
@@ -352,7 +356,14 @@ if($tab === 'audit') {
 	if(!is_array($rows) || empty($rows)) echo '<p class="help-block">'.$h(_mL('audit_empty_txt')).'</p>';
 	else {
 		echo '<table class="table table-auto"><thead class="dark"><tr><th>'.$h(_mL('col_when_txt')).'</th><th>'.$h(_mL('col_user_txt')).'</th><th>IP</th><th>'.$h(_mL('col_panel_txt')).'</th><th>'.$h(_mL('col_action_txt')).'</th><th>'.$h(_mL('col_detail_txt')).'</th></tr></thead><tbody>';
-		foreach($rows as $r) echo '<tr><td style="white-space:nowrap">'.$h($r['created']).'</td><td>'.$h($r['username']).'</td><td>'.$h($r['ip']).'</td><td>'.$h($r['panel']).'</td><td>'.$h($r['action']).'</td><td style="word-break:break-word">'.$h($r['detail']).'</td></tr>';
+		$acol = function($a) {
+			if(preg_match('/^(del|remove|unban|disable|bulk_disable|rollback|restore)/', $a)) return 'warn';
+			if(preg_match('/^(add|enable|bulk_enable|save|config|seed|jail|lists)/', $a)) return 'ok';
+			return 'info';
+		};
+		echo '<style>.ss-act{white-space:nowrap;font-weight:bold}.ss-act-ok{color:#1f7a3d}.ss-act-warn{color:#a0560a}.ss-act-info{color:#0b63a5}'
+			.'html[data-nz-theme=dark] .ss-act-ok,html.ss-dark .ss-act-ok{color:#7fd49a}html[data-nz-theme=dark] .ss-act-warn,html.ss-dark .ss-act-warn{color:#ffb35c}html[data-nz-theme=dark] .ss-act-info,html.ss-dark .ss-act-info{color:#7cc4ff}</style>';
+		foreach($rows as $r) echo '<tr><td style="white-space:nowrap">'.$h($r['created']).'</td><td>'.$h($r['username']).'</td><td>'.$h($r['ip']).'</td><td>'.$h($au('p_'.$r['panel'], $r['panel'])).'</td><td><span class="ss-act ss-act-'.$acol($r['action']).'">'.$h($au('a_'.$r['action'], $r['action'])).'</span></td><td style="word-break:break-word">'.$h($r['detail']).'</td></tr>';
 		echo '</tbody></table>';
 	}
 }
