@@ -37,6 +37,20 @@ if($do === 'remove') {
 	}
 }
 
+// ---- действие: правило «только наблюдать» / снова банить → очередь ----
+if($do === 'sim_on' || $do === 'sim_off') {
+	$rule = ss_post('rule');
+	$have = $app->db->queryOneRecord("SELECT name FROM crowdsec_scenario WHERE name = ?", $rule);
+	if(is_array($have) && !empty($have)) {
+		$dup = $app->db->queryOneRecord("SELECT id FROM crowdsec_action WHERE status = 'pending' AND action = ? AND value = ?", $do, $rule);
+		if(empty($dup)) $app->db->query("INSERT INTO crowdsec_action (action, value, status, created) VALUES (?, ?, 'pending', NOW())", $do, $rule);
+		ss_audit('crowdsec', $do, $rule);
+		$msg = '<div class="alert alert-success">'.$h(_csL($do.'_queued_txt')).' <code>'.$h($rule).'</code>. '.$h(_csL('queued_hint_txt')).'</div>';
+	} else {
+		$msg = '<div class="alert alert-danger">'.$h(_csL('bad_rule_txt')).'</div>';
+	}
+}
+
 $rows = $app->db->queryAllRecords("SELECT value, scope, scenario, origin, type, country, as_name, duration, updated FROM crowdsec_decision ORDER BY origin, value");
 if(!is_array($rows)) $rows = array();
 
@@ -68,8 +82,7 @@ if(is_array($origins) && !empty($origins)) {
 
 if(empty($rows)) {
 	echo '<div class="alert alert-info">'.$h(_csL('no_data_txt')).'</div>';
-	return;
-}
+} else {
 
 $sum = array();
 foreach($by as $o => $n) $sum[] = $h($o).': '.(int)$n;
@@ -92,7 +105,38 @@ foreach($rows as $r) {
 		.'</tr>';
 }
 echo '</tbody></table>';
+}
 if($pending) echo '<p class="text-warning">⏳ <b>'.$h(_csL('applying_txt')).'</b></p>';
+
+// --- правила: кто сработал за 7 дней и режим «только наблюдать» ---
+$rules = $app->db->queryAllRecords("SELECT name, description, simulated, banned, watched, last_ips FROM crowdsec_scenario ORDER BY (simulated = 'y') DESC, (banned + watched) DESC, name");
+if(is_array($rules) && !empty($rules)) {
+	$wait = array();
+	$q = $app->db->queryAllRecords("SELECT value FROM crowdsec_action WHERE status = 'pending' AND action IN ('sim_on','sim_off')");
+	foreach((array)$q as $r) $wait[$r['value']] = true;
+	// последнее изменение режима не удалось: показать причину
+	$bad = $app->db->queryOneRecord("SELECT value, status, result FROM crowdsec_action WHERE action IN ('sim_on','sim_off') AND status <> 'pending' ORDER BY id DESC LIMIT 1");
+	$nsim = 0; $nrest = 0;
+	foreach($rules as $r) { if($r['simulated'] === 'y') $nsim++; elseif(!$r['banned'] && !$r['watched']) $nrest++; }
+	echo '<h3>'.$h(_csL('rules_head_txt')).'</h3><p>'.$h(_csL('rules_desc_txt')).'</p>';
+	if(is_array($bad) && !empty($bad) && $bad['status'] === 'error') echo '<div class="alert alert-danger">'.$h(_csL('rule_err_txt')).' <code>'.$h($bad['value']).'</code>: '.$h($bad['result']).'</div>';
+	if($nsim) echo '<div class="alert alert-warning">'.$h(sprintf(_csL('rules_sim_txt'), $nsim)).'</div>';
+	echo '<table class="table table-auto"><thead class="dark"><tr><th>'.$h(_csL('rule_txt')).'</th><th>'.$h(_csL('rule_banned_txt')).'</th><th>'.$h(_csL('rule_watched_txt')).'</th><th>'.$h(_csL('rule_mode_txt')).'</th><th style="width:170px;">'.$h(_csL('action_txt')).'</th></tr></thead><tbody>';
+	foreach($rules as $r) {
+		$sim = ($r['simulated'] === 'y');
+		$rest = (!$sim && !$r['banned'] && !$r['watched']);
+		if(isset($wait[$r['name']])) $btn = '⏳';
+		else $btn = '<a class="btn btn-default btn-xs ss-cs-rule" href="#" data-do="'.($sim ? 'sim_off' : 'sim_on').'" data-rule="'.$h($r['name']).'" data-confirm="'.$h(sprintf(_csL($sim ? 'sim_off_confirm_txt' : 'sim_on_confirm_txt'), $r['name'])).'">'.$h(_csL($sim ? 'sim_off_txt' : 'sim_on_txt')).'</a>';
+		echo '<tr'.($rest ? ' class="ss-cs-rest" style="display:none"' : '').'>'
+			.'<td>'.$h($r['name']).($r['description'] !== '' ? '<br><span class="help-block" style="display:inline">'.$h($r['description']).'</span>' : '').'</td>'
+			.'<td>'.(int)$r['banned'].'</td>'
+			.'<td>'.(int)$r['watched'].($r['last_ips'] !== '' && $r['last_ips'] !== null ? '<br><span class="help-block" style="display:inline">'.$h($r['last_ips']).'</span>' : '').'</td>'
+			.'<td>'.($sim ? '<span class="label label-warning">'.$h(_csL('mode_watch_txt')).'</span>' : $h(_csL('mode_ban_txt'))).'</td>'
+			.'<td>'.$btn.'</td></tr>';
+	}
+	echo '</tbody></table>';
+	if($nrest) echo '<p><a href="#" class="btn btn-default btn-sm" id="ss_cs_all">'.$h(sprintf(_csL('rules_all_txt'), $nrest)).'</a></p>';
+}
 ?>
 <script type="text/javascript">
 jQuery(function($){
@@ -102,7 +146,13 @@ jQuery(function($){
 		var $b=$(this); $b.css({opacity:.5,'pointer-events':'none'});
 		ssAct('admin/crowdsec_list.php', {do: 'remove', ip: $b.data('ip')});
 	});
-	// пока снятие в очереди — сами обновляем список (строка исчезнет, когда cron применит ≤1 мин)
+	$(document).off('click.csrule').on('click.csrule','.ss-cs-rule',function(e){
+		e.preventDefault();
+		var $b=$(this);
+		ssAct('admin/crowdsec_list.php', {do: $b.data('do'), rule: $b.data('rule')}, $b.data('confirm'));
+	});
+	$('#ss_cs_all').on('click',function(e){ e.preventDefault(); $('.ss-cs-rest').show(); $(this).parent().remove(); });
+	// пока действие в очереди — сами обновляем список (строка исчезнет, когда cron применит ≤1 мин)
 	<?php if($pending): ?>
 	setTimeout(function(){ if(typeof loadContent==='function')loadContent('admin/crowdsec_list.php'); else if(typeof ISPConfig!=='undefined'&&ISPConfig.loadContent)ISPConfig.loadContent('admin/crowdsec_list.php'); }, 5000);
 	<?php endif; ?>

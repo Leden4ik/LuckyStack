@@ -1572,8 +1572,8 @@ CREATE TABLE IF NOT EXISTS crowdsec_decision (
 ) DEFAULT CHARSET=utf8;
 CREATE TABLE IF NOT EXISTS crowdsec_action (
   id int(11) unsigned NOT NULL auto_increment,
-  action enum('delete_ip') NOT NULL default 'delete_ip',
-  value varchar(64) NOT NULL default '',
+  action enum('delete_ip','sim_on','sim_off') NOT NULL default 'delete_ip',
+  value varchar(128) NOT NULL default '',
   status enum('pending','done','error') NOT NULL default 'pending',
   result varchar(255) default NULL,
   created datetime default NULL,
@@ -1586,6 +1586,19 @@ CREATE TABLE IF NOT EXISTS crowdsec_origin (
   updated datetime default NULL,
   PRIMARY KEY (origin)
 ) DEFAULT CHARSET=utf8;
+CREATE TABLE IF NOT EXISTS crowdsec_scenario (
+  name varchar(128) NOT NULL,
+  description varchar(255) default NULL,
+  simulated enum('y','n') NOT NULL default 'n',
+  banned int(11) NOT NULL default 0,
+  watched int(11) NOT NULL default 0,
+  last_ips varchar(255) default NULL,
+  updated datetime default NULL,
+  PRIMARY KEY (name)
+) DEFAULT CHARSET=utf8;
+ALTER TABLE crowdsec_action
+  MODIFY action enum('delete_ip','sim_on','sim_off') NOT NULL default 'delete_ip',
+  MODIFY value varchar(128) NOT NULL default '';
 SQL
 
 	local IFc=/usr/local/ispconfig/interface/web/admin

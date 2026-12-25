@@ -17,6 +17,10 @@ HC_OK=0; HC_WARN=0; HC_FAIL=0
 _hc_ok()   { ui_box_line "  ${UI_G}✓${UI_NC} $1"; ((HC_OK++));   }
 _hc_warn() { ui_box_line "  ${UI_Y}!${UI_NC} $1"; ((HC_WARN++)); }
 _hc_fail() { ui_box_line "  ${UI_R}✗${UI_NC} $1"; ((HC_FAIL++)); }
+# Режим наблюдения CrowdSec: «all» если включён для всех правил, иначе сколько правил наблюдает.
+_hc_cs_sim() {
+	awk '/^simulation:[ \t]*true/{all=1} /^exclusions:/{ex=1; next} ex&&/^[ \t]*-[ \t]*[^ \t]/{n++; next} /^[^ \t#-]/{ex=0} END{print all?"all":n+0}' "$1"
+}
 _hc_info() { ui_box_line "  ${UI_C}i${UI_NC} $1"; }   # к сведению, в итог не входит
 
 # Порт слушается (TCP или UDP, любой адрес)?
@@ -229,6 +233,11 @@ run_healthcheck() {
 	command -v monit >/dev/null 2>&1 && _hc_svc "Monit" monit
 	command -v fail2ban-client >/dev/null 2>&1 && _hc_svc "fail2ban" fail2ban
 	command -v cscli >/dev/null 2>&1 && _hc_svc "CrowdSec" crowdsec
+	if [[ -r /etc/crowdsec/simulation.yaml ]]; then
+		local _cs; _cs="$(_hc_cs_sim /etc/crowdsec/simulation.yaml)"
+		if [[ "$_cs" == all ]]; then _hc_warn "CrowdSec только наблюдает и никого не банит (cscli simulation status)"
+		elif [[ "$_cs" != 0 ]]; then _hc_info "CrowdSec: часть правил только наблюдает (см. панель CrowdSec)"; fi
+	fi
 	# Валидность конфигурации активного веб-сервера (битый конфиг = сервис «active»,
 	# но reload/новые vhost'ы молча не применяются — частый источник «почему не работает»).
 	if [[ -x /usr/sbin/nginx ]] || command -v nginx >/dev/null 2>&1; then

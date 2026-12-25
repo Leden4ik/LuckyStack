@@ -6,6 +6,7 @@ What LuckyStack turns on during installation, part by part.
 
 - ufw closes all ports except the ones the selected services need. SSH and the panel can be opened only to your own IPs.
 - CrowdSec reads web server, SSH and mail logs, bans password brute force and scanners and gets a shared list of attackers. If its repository cannot be downloaded from the server, which happens in Russia, the same release is installed from GitHub with a checksum check, and `luckyctl update` keeps it up to date.
+- If a CrowdSec rule hits your own people, switch it to "Watch only" in the CrowdSec panel: matches are still visible, nobody new gets banned.
 - On Apache there is an optional ModSecurity WAF with the OWASP CRS rules, see [Apache](apache.md#waf).
 - fail2ban watches SSH, mail, FTP, the ISPConfig panel, Roundcube and MariaDB logins.
 - Addresses from the Trusted IPs list are not banned, so you do not lock yourself out by accident.
