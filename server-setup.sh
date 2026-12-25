@@ -1429,7 +1429,7 @@ show_config_summary() {
 _write_access_file() {
 	# демо ничего не пишет: иначе на рабочем сервере затёрло бы настоящие доступы вымышленными
 	[[ "${DRY_RUN:-0}" == 1 ]] && return 0
-	local f="${1:-/root/server-access.txt}"
+	local f="$1"
 	local fqdn="${SERVER_FQDN:-<server-ip>}" pport="${ISPCONFIG_PANEL_PORT:-8080}"
 	{
 		echo "============================================================"
@@ -1548,7 +1548,7 @@ run_summary() {
 		ui_box_line "Авто-тюнинг:       ${UI_D}MariaDB/PHP/Postfix под RAM/CPU${UI_NC}"
 	[[ "$(state_get backup)" == "done" ]] && \
 		ui_box_line "Бэкапы:            ${UI_D}${BACKUP_DIR:-/var/backups/server} · server-backup.sh --list${UI_NC}"
-	_write_access_file
+	_write_access_file /root/server-access.txt
 	ui_box_line "${UI_G}Доступы (файл):    ${UI_W}/root/server-access.txt${UI_NC}${UI_G} — URL/логины/где пароли (chmod 600)${UI_NC}"
 	# Кладём онбординг-гайд рядом с админом — «что делать дальше» для новичка
 	[[ "${DRY_RUN:-0}" != 1 && -f "$SCRIPT_DIR/GETTING-STARTED.md" ]] && cp -f "$SCRIPT_DIR/GETTING-STARTED.md" /root/ 2>/dev/null || true
