@@ -4,7 +4,7 @@
 возможностями. Обновиться: `luckyctl self-update`, вернуться назад:
 `luckyctl rollback luckystack`.
 
-## Не выпущено
+## 0.1.20 — 2026-12-25
 
 - Let's Encrypt: сертификаты сайтов в ISPConfig выпускаются с ключом ec-384. Новый acme.sh
   отказывается от ec-256, и у нового сайта галочка Let's Encrypt не срабатывала. ISPConfig 3.4 и
